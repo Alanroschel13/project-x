@@ -141,25 +141,26 @@ func _ready():
 			piece("cone",Vector3(cos(a)*58,0,sin(a)*58),Vector3(46,h,46),Color("596e78"))
 			piece("cone",Vector3(cos(a)*58,h*.405,sin(a)*58),Vector3(9.3,h*.2,9.3),Color("f5f6e9"))
 	for end in [-1,1]:
+		var gate_z:=27.0 if end==1 else -27.0
 		for j in [-1,1]:
-			box(j*3,3,end*21,1,6,1,WOOD)
-			box(j*3,1,end*21,1.45,2,1.45,Color("837767"))
-			box(j*3,5,end*21,1.3,.26,1.3,BRASS)
-			tree(j*5.6,end*20,8)
-		box(0,5.6,end*21,9,.6,1.5,WOOD)
-		box(0,6,end*21,9.6,.26,2,Color("265361"))
+			box(j*3,3,gate_z,1,6,1,WOOD)
+			box(j*3,1,gate_z,1.45,2,1.45,Color("837767"))
+			box(j*3,5,gate_z,1.3,.26,1.3,BRASS)
+			tree(j*5.6,gate_z-end,8)
+		box(0,5.6,gate_z,9,.6,1.5,WOOD)
+		box(0,6,gate_z,9.6,.26,2,Color("265361"))
 		for k in 9:
-			box(k-4,5.6,end*21,.14,.66,1.53,BRASS)
+			box(k-4,5.6,gate_z,.14,.66,1.53,BRASS)
 		for j in [-1,1]:
 			for k in 9:
-				box(j*3,2.4+k*.27,end*21,1.02,.025,1.02,TRIM)
-			box(j*3,1.95,end*21,1.54,.12,1.54,TRIM)
-			for y in [2.26,4.7]: box(j*3,y,end*21,1.09,.135,1.09,BRASS)
-		box(0,5,end*21,.18,1.3,.18,WOOD)
-		piece("cone",Vector3(0,4,end*21),Vector3(1.9,2.1,1.9),BRASS)
-		box(0,3,end*21,2,.15,1.45,BRASS)
-		box(0,2.82,end*21,.32,.32,.32,WOOD)
-		box(0,3.18,end*21,1.72,.056,1.31,WOOD)
+				box(j*3,2.4+k*.27,gate_z,1.02,.025,1.02,TRIM)
+			box(j*3,1.95,gate_z,1.54,.12,1.54,TRIM)
+			for y in [2.26,4.7]: box(j*3,y,gate_z,1.09,.135,1.09,BRASS)
+		box(0,5,gate_z,.18,1.3,.18,WOOD)
+		piece("cone",Vector3(0,4,gate_z),Vector3(1.9,2.1,1.9),BRASS)
+		box(0,3,gate_z,2,.15,1.45,BRASS)
+		box(0,2.82,gate_z,.32,.32,.32,WOOD)
+		box(0,3.18,gate_z,1.72,.056,1.31,WOOD)
 	basic.vertex_color_use_as_albedo=true
 	basic.vertex_color_is_srgb=true
 	for kind in groups:

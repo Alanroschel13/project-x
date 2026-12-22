@@ -10,6 +10,16 @@ var legs:Array[Node3D]=[]
 var arms:Array[Node3D]=[]
 var cloth:=Node3D.new()
 var phase:=0.0
+var gait:=0.0
+var crouch:=0.0
+var clock:=0.0
+var previous_attack:=0.0
+var swing_time:=0.0
+var knees:Array[Node3D]=[]
+var elbows:Array[Node3D]=[]
+var blade:=Node3D.new()
+var body:=Node3D.new()
+var head:=Node3D.new()
 var materials:={}
 var shape:=SphereMesh.new()
 var block:=BoxMesh.new()
@@ -32,73 +42,60 @@ func part(parent:Node3D,pos:Vector3,size:Vector3,col:Color,angle:=0.0,square:=fa
 func _ready():
 	shape.radial_segments=12
 	shape.rings=6
-	part(self,Vector3(0,1,0),Vector3(.77,.84,.5),TEAL)
-	part(self,Vector3(0,.84,0),Vector3(.75,.17,.53),BOOT)
-	part(self,Vector3(0,.84,-.27),Vector3(.18,.14,.05),GOLD,0,true)
-	for k in 3:
-		var y:=.49+.095*k
-		var w:=.46-.024*k
-		Form.loft(self,[[0,y,0,w,.31],[0,y+.016,0,w,.31],[0,y+.15,0,w-.07,.23]],TEAL.lightened(k*.025),14)
-		Form.loft(self,[[0,y,0,w+.003,.313],[0,y+.012,0,w+.003,.313]],Color("d89647"),14)
-	part(self,Vector3(0,1.63,0),Vector3(.64,.66,.61),SKIN)
-	part(self,Vector3(0,1.8,.04),Vector3(.76,.67,.71),DARK)
-	for layer in 2:
-		var count:=12-layer*3
-		for i in count:
-			var a:=TAU*(i+.42*layer)/count
-			var r:=Vector3(sin(a),0,cos(a))
-			var t:=Vector3(r.z,0,-r.x)
-			var end:=1.47+.095*sin(i*4.4)+.21*layer+.24*maxf(-r.z,0)
-			var pt:=r*(.405+.058*cos(i*7.4))+t*.17
-			var mid:=r*.333+t*.06
-			var rows:=[[pt.x,end,pt.z,.002,.002],[mid.x,end+.117,mid.z,.106,.098],
-				[r.x*.29,1.89+layer*.095,r.z*.29,.151,.133],
-				[r.x*.15,2.042+layer*.062,r.z*.17,.107,.107],[0,2.07,0,.002,.002]]
-			Form.loft(self,rows,DARK.lightened(.04*((i+layer)%4)),7)
-	for i in 5:
-		var z:float=(i-2)*.109
-		Form.loft(self,[[-.31,1.98,z,.02,.02],[-.12,2.046,z,.128,.13],
-			[.066,2.13,z,.097,.094],[.21,2.24-.035*i,z+.02,.002,.002]],DARK.lightened(.032*i),8,0)
-	# Leather cross-belt and brass clasp.
-	part(self,Vector3(.02,1.092,.251),Vector3(.69,.092,.044),BOOT,.65,true)
-	part(self,Vector3(0,1.08,.285),Vector3(.14,.14,.026),GOLD,PI/4,true)
-	part(self,Vector3(0,1.08,.306),Vector3(.092,.092,.025),TEAL,PI/4,true)
-	part(self,Vector3(-.265,.799,.216),Vector3(.205,.183,.145),BOOT,-.1,true)
-	part(self,Vector3(-.265,.83,.29),Vector3(.207,.084,.025),Color("98512e"),-.1,true)
+	add_child(body)
+	body.position.y=.91
+	body.add_child(head)
+	head.position.y=.76
+	head.scale=Vector3.ONE*.77
+	# Tapered breastplate and waist.
+	Form.loft(body,[[0,-.104,0,.31,.19],[0,.1,0,.266,.186],[0,.39,0,.397,.234],[0,.54,0,.38,.19],[0,.64,0,.18,.15]],TEAL,16)
+	Form.loft(body,[[0,.025,0,.31,.213],[0,.138,0,.301,.207]],BOOT,16)
+	part(body,Vector3(0,.08,-.21),Vector3(.14,.104,.04),GOLD,0,true)
+	for side in [-1,1]:
+		part(body,Vector3(.143*side,.369,-.205),Vector3(.355,.055,.033),Color("c98d41"),-.48*side,true)
+		part(body,Vector3(.15*side,.25,-.199),Vector3(.325,.023,.033),Color("b67a34"),-.40*side,true)
+		var flap:=Node3D.new()
+		body.add_child(flap)
+		flap.position=Vector3(side*.224,.03,.127)
+		flap.rotation.z=side*.22
+		for i in 3:
+			var y:=i*.09-.226
+			Form.loft(flap,[[0,y,0,.157,.122],[0,y+.126,0,.135,.094]],TEAL.lightened(i*.04),8)
+			Form.loft(flap,[[0,y,0,.159,.125],[0,y+.014,0,.157,.122]],Color("cc863d"),8)
+		part(body,Vector3(side*.135,.32,.219),Vector3(.36,.071,.035),BOOT,side*.63,true)
+	part(body,Vector3(0,.24,.25),Vector3(.12,.12,.03),GOLD,PI/4,true)
+	part(body,Vector3(0,.24,.274),Vector3(.069,.069,.02),TEAL,PI/4,true)
+	part(body,Vector3(-.252,.076,.199),Vector3(.182,.166,.127),BOOT,-.1,true)
+	part(body,Vector3(-.252,.114,.267),Vector3(.184,.076,.022),Color("98512e"),-.1,true)
+	part(body,Vector3(0,.307,-.239),Vector3(.087,.087,.022),GOLD,PI/4,true)
+	part(body,Vector3(0,.307,-.254),Vector3(.052,.052,.015),TEAL,PI/4,true)
+	build_head()
 	for s in [-1,1]:
-		part(self,Vector3(s*.136,1.61,-.305),Vector3(.085,.14,.04),DARK)
-		part(self,Vector3(s*.137,1.698,-.312),Vector3(.155,.034,.03),DARK,s*.28)
-		part(self,Vector3(s*.35,1.52,0),Vector3(.105,.16,.11),SKIN)
-		part(self,Vector3(s*.36,1.45,0),Vector3(.084,.115,.082),GOLD)
-		for row in 3:
-			part(self,Vector3(s*.201,.544+row*.092,.271),Vector3(.028,.028,.027),GOLD)
-		var leg:=Node3D.new()
-		add_child(leg)
+		var leg:=joint(self,Vector3(.161*s,.909,0))
 		legs.append(leg)
-		leg.position=Vector3(.18*s,.71,0)
-		part(leg,Vector3(0,-.195,0),Vector3(.31,.495,.34),Color("e5c092"))
-		part(leg,Vector3(0,-.48,0),Vector3(.26,.41,.295),BOOT)
-		part(leg,Vector3(0,-.36,0),Vector3(.31,.108,.32),Color("996039"))
-		part(leg,Vector3(0,-.61,-.07),Vector3(.288,.213,.444),BOOT)
-		var arm:=Node3D.new()
-		add_child(arm)
+		Form.loft(leg,[[0,-.405,0,.116,.123],[0,-.308,0,.157,.16],[0,-.17,0,.166,.164],[0,.03,0,.132,.14]],Color("594759"))
+		var knee:=joint(leg,Vector3(0,-.39,0))
+		knees.append(knee)
+		part(knee,Vector3.ZERO,Vector3(.245,.213,.26),BOOT)
+		Form.loft(knee,[[0,-.45,0,.112,.115],[0,-.28,0,.108,.11],[0,-.044,0,.144,.145]],BOOT)
+		for h in [-.109,-.29]:
+			part(knee,Vector3(0,h,0),Vector3(.292,.067,.298),Color("a8683a"))
+		part(knee,Vector3(0,-.412,-.054),Vector3(.253,.209,.412),BOOT)
+		part(knee,Vector3(0,-.48,-.054),Vector3(.253,.081,.413),Color("321e23"))
+		var arm:=joint(body,Vector3(.386*s,.482,0))
 		arms.append(arm)
-		arm.position=Vector3(s*.38,1.225,0)
-		part(arm,Vector3(0,-.21,0),Vector3(.235,.52,.256),SKIN)
-		part(arm,Vector3.ZERO,Vector3(.357,.285,.442),TEAL)
-		part(arm,Vector3(0,-.059,0),Vector3(.36,.095,.44),GOLD)
-		part(arm,Vector3(0,-.439,-.041),Vector3(.26,.3,.286),BOOT)
-		part(arm,Vector3(0,-.59,-.09),Vector3(.21,.22,.224),SKIN)
-		part(arm,Vector3(.127*s,.024,.132),Vector3(.054,.054,.054),GOLD)
-		part(arm,Vector3(0,-.395,-.044),Vector3(.272,.051,.296),Color("bf883e"))
-		part(arm,Vector3(0,-.519,-.044),Vector3(.251,.041,.259),Color("bf883e"))
-		arm.rotation.z=.22*s
+		part(arm,Vector3(0,-.176,0),Vector3(.222,.422,.252),SKIN)
+		Form.loft(arm,[[0,-.122,0,.181,.219],[0,-.006,0,.173,.2],[0,.079,0,.115,.14],[0,.109,0,.003,.003]],TEAL.lightened(.07))
+		Form.loft(arm,[[0,-.128,0,.183,.22],[0,-.102,0,.184,.221]],GOLD)
+		part(arm,Vector3(.093,-.052,.171),Vector3.ONE*.046,GOLD)
+		var elbow:=joint(arm,Vector3(0,-.315,0))
+		elbows.append(elbow)
+		Form.loft(elbow,[[0,-.273,0,.083,.088],[0,-.064,0,.135,.129],[0,0,0,.094,.11]],BOOT)
+		part(elbow,Vector3(0,-.079,0),Vector3(.274,.048,.264),Color("c2873d"))
+		part(elbow,Vector3(0,-.302,0),Vector3(.19,.226,.221),Color("553024"))
 		if s==1:
-			var blade:=Node3D.new()
-			arm.add_child(blade)
-			blade.position=Vector3(0,-.58,-.08)
-			blade.rotation.x=-.93
-			blade.rotation.z=-.14
+			elbow.add_child(blade)
+			blade.position=Vector3(0,-.30,0)
 			part(blade,Vector3.ZERO,Vector3(.077,.56,.077),BOOT,0,true)
 			part(blade,Vector3(0,.198,0),Vector3(.52,.1,.14),GOLD,0,true)
 			Form.loft(blade,[[0,.22,0,.12,.04],[0,.34,0,.174,.062],[0,.39,0,.14,.05],[0,1.22,0,.143,.05],[0,1.535,0,.001,.001]],Color("ffd075"),4)
@@ -106,24 +103,79 @@ func _ready():
 				Form.loft(blade,[[0,.24,.038*side,.012,.01],[0,.39,.043*side,.081,.019],[0,1.16,.043*side,.066,.019],[0,1.36,.023*side,.002,.002]],Color("ac5b25"),4)
 				part(blade,Vector3(0,.195,.082*side),Vector3(.135,.135,.045),TEAL,PI/4,true)
 				part(blade,Vector3(0,.195,.11*side),Vector3(.078,.078,.012),GOLD,PI/4,true)
-	part(self,Vector3(0,1.35,0),Vector3(.89,.256,.72),GOLD,-.1)
-	part(self,Vector3(0,1.42,0),Vector3(.81,.19,.68),Color("ff8e0c"),.14)
-	add_child(cloth)
-	cloth.position=Vector3(-.1,1.36,.29)
+	part(body,Vector3(0,.587,0),Vector3(.708,.186,.548),GOLD,-.12)
+	part(body,Vector3(0,.637,0),Vector3(.65,.14,.498),Color("fc8b11"),.14)
+	body.add_child(cloth)
+	cloth.position=Vector3(-.115,.59,.248)
 	Form.loft(cloth,[[-1.07,-.28,.33,.002,.003],[-.87,-.13,.265,.098,.024],
 		[-.61,-.014,.128,.132,.037],[-.36,-.06,.092,.11,.032],[0,0,0,.07,.07]],GOLD,8,0)
 	Form.loft(cloth,[[-.73,-.498,.12,.004,.003],[-.56,-.36,.12,.067,.03],
 		[-.285,-.18,.105,.106,.03],[0,0,0,.08,.04]],Color("ee7809"),8,0)
 
+func joint(parent:Node3D,at:Vector3) -> Node3D:
+	var bone:=Node3D.new()
+	parent.add_child(bone)
+	bone.position=at
+	return bone
+
+func build_head():
+	var hair:=joint(head,Vector3(0,-1.63,0))
+	part(hair,Vector3(0,1.63,0),Vector3(.64,.66,.61),SKIN)
+	part(hair,Vector3(0,1.8,.04),Vector3(.76,.67,.71),DARK)
+	for layer in 2:
+		var count:=12-layer*3
+		for i in count:
+			var a:=TAU*(i+.42*layer)/count
+			var r:=Vector3(sin(a),0,cos(a))
+			var t:=Vector3(r.z,0,-r.x)
+			var end:=1.52+.086*sin(i*4.4)+.21*layer+.24*maxf(-r.z,0)
+			var pt:=r*(.405+.058*cos(i*7.4))+t*.12
+			var mid:=r*.333+t*.06
+			var rows:=[[pt.x,end,pt.z,.002,.002],[mid.x,end+.117,mid.z,.106,.098],
+				[r.x*.29,1.89+layer*.095,r.z*.29,.151,.133],
+				[r.x*.15,2.042+layer*.062,r.z*.17,.107,.107],[0,2.07,0,.002,.002]]
+			Form.loft(hair,rows,DARK.lightened(.04*((i+layer)%4)),7)
+	for i in 5:
+		var z:float=(i-2)*.109
+		Form.loft(hair,[[-.31,1.98,z,.02,.02],[-.12,2.046,z,.128,.13],
+			[.066,2.13,z,.097,.094],[.21,2.28-.064*i,z+.02,.002,.002]],DARK.lightened(.032*i),8,0)
+	for s in [-1,1]:
+		part(head,Vector3(s*.135,-.02,-.282),Vector3(.151,.081,.065),Color("fff3de"))
+		part(head,Vector3(s*.125,-.019,-.309),Vector3(.088,.089,.044),DARK)
+		part(head,Vector3(s*.113,.006,-.329),Vector3.ONE*.017,Color.WHITE)
+		part(head,Vector3(s*.139,.036,-.31),Vector3(.19,.044,.037),DARK,s*.27)
+		part(head,Vector3(s*.315,-.066,0),Vector3(.113,.17,.114),SKIN)
+		part(head,Vector3(s*.326,-.162,0),Vector3(.074,.112,.079),GOLD)
+	part(head,Vector3(0,-.138,-.277),Vector3(.115,.018,.039),DARK)
+
 func pose(dt:float,walking:bool,attack:float,rolling:bool):
-	phase+=dt*11
-	var amount:=sin(phase)*.62 if walking else 0.
-	legs[0].rotation.x=amount
-	legs[1].rotation.x=-amount
-	arms[0].rotation.x=.24-amount
-	arms[1].rotation.x=.36+amount*.42+minf(attack*4,1.4) if attack>0 else .36+amount*.42
-	arms[1].rotation.y=clampf(attack*6-0.7,-.6,1.2) if attack>0 else 0.
-	cloth.rotation.y=.31+.12*sin(phase*.38)
-	cloth.rotation.z=.075*sin(phase*.49)
-	position.y=absf(amount)*.11
-	scale.y=.75 if rolling else 1.
+	gait=move_toward(gait,1.0 if walking else 0.0,dt*9)
+	crouch=move_toward(crouch,1.0 if rolling else 0.0,dt*12)
+	clock+=dt
+	phase+=dt*(9.8+3*crouch)*gait
+	if attack>previous_attack+.02:
+		swing_time=attack
+	previous_attack=attack
+	var progress:=1.-clampf(attack/maxf(.01,swing_time),0,1)
+	var cut:=sin(PI*progress)
+	var stride:=sin(phase)*gait
+	var lift:=maxf(0.,cos(phase))*gait
+	for i in 2:
+		var sign_side:=2*i-1
+		var bend:=.16+.9*crouch+.86*maxf(0.,cos(phase)*sign_side)*gait
+		legs[i].rotation=Vector3(.5*bend+.48*stride*sign_side,0,sign_side*.09)
+		knees[i].rotation.x=-bend
+		arms[i].rotation.z=sign_side*(.22+.08*gait)
+	arms[0].rotation.x=-.11+.48*stride+.5*cut
+	arms[1].rotation.x=.08-.18*stride+1.13*cut
+	arms[1].rotation.y=.19+cut*(progress-.5)*3.9
+	elbows[0].rotation.x=.43+.6*gait
+	elbows[1].rotation.x=.54+.23*gait
+	blade.rotation=Vector3(-1.42-.54*cut,.19,-.99+.45*cut)
+	body.rotation=Vector3(-.085*gait-.53*crouch,-.12+.123*stride+cut*(progress-.48)*2.1,.039*stride)
+	body.position.y=.91+.006*sin(clock*3)-.028*lift
+	head.rotation.y=-body.rotation.y*.52
+	head.rotation.x=.095+.06*gait+.3*crouch
+	cloth.rotation.y=.35+.132*sin(clock*4)+.74*gait
+	cloth.rotation.z=.08+.082*sin(clock*5)-.26*gait
+	position.y=-.122*crouch-.064*stride*stride
