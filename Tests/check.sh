@@ -1,11 +1,11 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-python3 -m json.tool Aether.uproject >/dev/null
-mkdir -p Intermediate
-for test in duel stage warrior; do
-    g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all "Tests/$test.cpp" -o "Intermediate/$test"
-    "Intermediate/$test"
+godot --headless --editor --import
+for suite in game touch; do
+    output=$(godot --headless --script "Tests/$suite.gd" --quit-after 5 2>&1)
+    printf '%s\n' "$output"
+    echo "$output" | grep -q '^PASS:'
+    if echo "$output" | grep -q 'ERROR:'; then exit 1; fi
 done
-echo "OK - descritor JSON e combate C++"
-python3 -B Tests/build.py
+python3 Tests/art.py

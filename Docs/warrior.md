@@ -8,14 +8,14 @@ No combate, a barra dourada representa Fúria. Cada encontro começa com 30 de 1
 
 | Tecla | Habilidade | Fúria | Recarga | Efeito |
 |---|---|---:|---:|---|
-| 1 | Corte | 15 | 2 s | 24 + poder até 175 unidades |
+| 1 | Corte | 15 | 2 s | 24 + poder até 280 pixels |
 | 2 | Guarda | 20 | 4 s | Evita dano por 1,5 s |
 | 3 | Cura | 25 | 6 s | Recupera até 30 PV |
-| 4 | Ruptura | 40 | 5 s | 55 + poder até 125 unidades |
+| 4 | Ruptura | 40 | 5 s | 55 + poder até 200 pixels |
 
-Os perfis locais Aether_Warrior_1 a Aether_Warrior_3 guardam versão, XP, espada e traje após cada vitória ou troca de equipamento. Reiniciar o aplicativo volta ao abrigo no perfil 1. Não há retomada de luta em curso. Uma gravação falha bloqueia a troca de perfil até nova tentativa pelo botão de slot. Se a leitura falhar, selecione outro perfil.
+Os perfis locais user://warrior_1.cfg a user://warrior_3.cfg guardam versão, XP, espada e traje após cada vitória ou troca de equipamento. Reiniciar o aplicativo volta ao abrigo no perfil 1. Não há retomada de luta em curso. Uma gravação falha bloqueia a troca de perfil até nova tentativa pelo botão de slot. Se a leitura falhar, selecione outro perfil.
 
-## Verificação pendente na Unreal
+## Verificação pendente no Android
 
 1. Ganhar 200 XP no primeiro perfil, selecionar equipamento 3 e encerrar o aplicativo.
 2. Reabrir e conferir nível 3, equipamento 3 e 130 PV. Trocar para um perfil vazio e conferir 100 PV.

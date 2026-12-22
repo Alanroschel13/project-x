@@ -7,3 +7,7 @@ Saved/
 *.keystore
 *.jks
 .env
+
+.godot/
+*.apk
+*.aab
