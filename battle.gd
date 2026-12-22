@@ -2,6 +2,8 @@ extends RefCounted
 
 const Classes=preload("res://classes.gd")
 var job:=1
+var impacts:Array=[]
+var swing:=0.0
 var shot:=0.0
 var shot_end:=Vector2.ZERO
 const HP := [0,35,50,40,85,150]
@@ -129,6 +131,7 @@ func nearest(radius:float) -> Mob:
 	return best
 
 func hit(m:Mob,amount:int):
+	impacts.append([m.pos,mini(m.life,amount+power()),.56])
 	m.life=maxi(0,m.life-amount-power())
 	m.flash=.14
 	m.chasing=true
@@ -231,6 +234,10 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 			for m in mobs:
 				if m.life>0: m.reset()
 		return
+	swing=maxf(0.,swing-dt)
+	for i in range(impacts.size()-1,-1,-1):
+		impacts[i][2]-=dt
+		if impacts[i][2]<=0: impacts.remove_at(i)
 	shot-=dt
 	clock+=dt
 	notice-=dt
@@ -246,6 +253,7 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 	if delay<-.6: combo=0
 	if attack and not safe() and not rolling and delay<=0:
 		combo=combo%3+1
+		if job in [0,1,3]: swing=.22
 		delay=Classes.RECOVERY[job]*(1.92 if combo==3 and job==1 else 1.0)
 		var target:=nearest(Classes.RANGE[job])
 		if target:

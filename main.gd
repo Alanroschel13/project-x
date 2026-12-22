@@ -126,6 +126,7 @@ func _draw() -> void:
 	if selecting:
 		draw_select()
 		return
+	draw_combat()
 	var rim:=Color("c4a06c")
 	panel(Rect2(20,18,332,72),Color("0b1726dc"),rim,14)
 	draw_circle(Vector2(62,54),42,INK,true,-1,true)
@@ -229,3 +230,25 @@ func draw_select():
 	panel(Rect2(130,615,430,82),Color("0a192be8"),accent,14)
 	label(130,649,430,Classes.WEAPON[selection],23,accent)
 	label(130,679,430,"%d PV   ·   Arraste para ver os lados"%Classes.HEALTH[selection],17)
+
+func draw_combat():
+	var tint:Color=Classes.TRIM[game.job]
+	if game.swing>0:
+		var t:=1.-game.swing/.22
+		var sign_x:=1 if game.combo%2 else -1
+		for blade in (2 if game.job==3 else 1):
+			var path:=PackedVector2Array()
+			for i in 18:
+				var a:float=(t*2.9-2.+i*.075)*sign_x*(1-2*blade)
+				var p:=view.point(game.hero+game.facing.rotated(a)*Classes.RANGE[game.job])
+				p.y=1.05+.38*sin(a)*(1-2*blade)
+				path.append(view.cam.unproject_position(p))
+			draw_polyline(path,Color(tint,.58),14*(1.-t)+2,true)
+			draw_polyline(path,Color.WHITE,3*(1.-t)+1,true)
+	for event in game.impacts:
+		var world:Vector3=view.point(event[0])+Vector3.UP*(2.15+(.56-event[2])*1.7)
+		if view.cam.is_position_behind(world): continue
+		var at:=view.cam.unproject_position(world)-Vector2(18,0)
+		var value:="-"+str(event[1])
+		draw_string_outline(ThemeDB.fallback_font,at,value,HORIZONTAL_ALIGNMENT_LEFT,-1,30,7,INK)
+		draw_string(ThemeDB.fallback_font,at,value,HORIZONTAL_ALIGNMENT_LEFT,-1,30,Color("ffdf82"))

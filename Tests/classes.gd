@@ -39,6 +39,10 @@ func run():
 		var old:int=b.mobs[0].life
 		b.tick(.016,Vector2.ZERO,true,false)
 		assert(b.mobs[0].life<old)
+		assert(not b.impacts.is_empty())
+		assert((b.swing>0)==(i in [0,1,3]))
+		b.tick(.6,Vector2.ZERO,false,false)
+		assert(b.impacts.is_empty() and b.swing==0)
 		b.hero=b.START
 		b.dirty=false
 		tap.position=Vector2(74,60)

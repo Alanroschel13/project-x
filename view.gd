@@ -89,6 +89,7 @@ func sync(b,dt:float,moving:bool):
 	var h:=point(b.hero)
 	bolt.visible=b.shot>0
 	if bolt.visible:
+		bolt.material_override.albedo_color=Color("60faff") if b.job==4 else Color("ffe68f")
 		var start:=h+Vector3.UP*1.25
 		var finish:=point(b.shot_end)+Vector3.UP*.7
 		bolt.position=start.lerp(finish,1.-b.shot/.18)
