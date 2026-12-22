@@ -1,6 +1,6 @@
-# A Ponte dos Nomes · 0.5
+# A Ponte dos Nomes · 0.6
 
-Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. A travessia contém cinco combates do Guerreiro até o Sineiro. Todas as arenas compartilham o fundo da ponte e as poses são estáticas.
+Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. A travessia contém cinco combates do Guerreiro até o Sineiro. A Praça dos Sinos usa câmera superior, movimento livre em oito direções no teclado e analógico no toque. O Guerreiro muda de pose em quatro direções. Os cinco encontros compartilham a praça e ainda não há ciclos de caminhada.
 
 ## Jogar
 

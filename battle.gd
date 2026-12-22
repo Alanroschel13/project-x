@@ -12,8 +12,9 @@ var wave := 0
 var hp := 100
 var foe := 0
 var rage := 30
-var hero := Vector2(215,385)
-var enemy := Vector2(1050,385)
+var hero := Vector2(715,605)
+var enemy := Vector2(950,305)
+var facing := Vector2.UP
 var strike := 2.0
 var dodge := 0.0
 var guard := 0.0
@@ -88,8 +89,9 @@ func advance() -> void:
 	wave+=1
 	hp=mini(max_hp(),hp+20)
 	foe=HP[wave]
-	hero=Vector2(215,385)
-	enemy=Vector2(1050,385)
+	hero=Vector2(715,605)
+	enemy=[Vector2.ZERO,Vector2(950,305),Vector2(530,330),Vector2(1070,420),Vector2(765,315),Vector2(858,320)][wave]
+	facing=hero.direction_to(enemy)
 	rage=30
 	strike=2
 	delay=0
@@ -122,6 +124,7 @@ func action(i:int) -> void:
 	var dist := hero.distance_to(enemy)
 	if (i==0 and dist>280) or (i==3 and dist>200) or (i==2 and hp==max_hp()):
 		return
+	if i==0 or i==3: facing=hero.direction_to(enemy)
 	rage-=COST[i]
 	cooldown[i]=CD[i]
 	match i:
@@ -129,6 +132,11 @@ func action(i:int) -> void:
 		1: guard=1.5
 		2: hp=mini(max_hp(),hp+30)
 		3: damage(55)
+
+func floor_point(p:Vector2) -> Vector2:
+	var y:=clampf(p.y,210,738)
+	var inset:=maxf(0,300-y)*0.85+maxf(0,y-640)*1.15
+	return Vector2(clampf(p.x,365+inset,1299-inset),y)
 
 func tick(dt:float,axis:Vector2,attack:bool,evade:bool) -> void:
 	if not active(): return
@@ -139,9 +147,14 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool) -> void:
 	for i in 4: cooldown[i]=maxf(0,cooldown[i]-dt)
 	if evade and dodge<=0: dodge=1.2
 	var rolling := dodge>0.9
-	hero=(hero+axis.limit_length()*dt*(768 if rolling else 368)).clamp(Vector2(76,284),Vector2(1204,436))
+	if axis.length()>0.1: facing=axis.normalized()
+	hero=floor_point(hero+axis.limit_length()*dt*(768 if rolling else 368))
+	if hero.distance_to(enemy)<60:
+		var away:=enemy.direction_to(hero)
+		hero=floor_point(enemy+60*(away if away!=Vector2.ZERO else Vector2.DOWN))
 	if delay < -0.6: combo=0
 	if attack and not rolling and delay<=0:
+		facing=hero.direction_to(enemy)
 		combo=combo%3+1
 		delay=0.48 if combo==3 else 0.25
 		if hero.distance_to(enemy)<=176:

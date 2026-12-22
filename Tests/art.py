@@ -3,10 +3,10 @@ from pathlib import Path
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1] / 'Content/StageArt'
-for name in ('Warrior', 'Enemies', 'Boss', 'Bridge'):
+for name in ('Directions', 'Plaza', 'Warrior', 'Enemies', 'Boss', 'Bridge'):
     with Image.open(root / (name + '.png')) as im:
         im.load()
-        if name == 'Bridge':
+        if name in ("Bridge","Plaza"):
             assert im.size == (1672, 941)
             continue
         assert im.size == (1254, 1254) and im.mode == 'RGBA'

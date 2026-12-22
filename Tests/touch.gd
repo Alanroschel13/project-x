@@ -15,10 +15,10 @@ func _initialize():
 	touch.position=Vector2(226,584)
 	node._input(touch)
 	touch.index=2
-	touch.position=Vector2(947,593)
+	touch.position=Vector2(1008,632)
 	node._input(touch)
 	node._physics_process(1./60.)
-	assert(node.attacking and node.evading and node.game.hero.x>215)
+	assert(node.attacking and node.evading and node.game.hero.x>715)
 	node._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	assert(node.fingers.is_empty())
 	print("PASS: multitoque e perda de foco")

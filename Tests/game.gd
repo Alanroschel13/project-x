@@ -4,13 +4,23 @@ const Battle=preload("res://battle.gd")
 
 func _initialize():
 	var b=Battle.new()
+	var arena=Battle.new()
+	arena.advance()
+	arena.enemy=Vector2(832,460)
+	arena.hero=arena.enemy+Vector2(195,0)
+	arena.strike=0.55
+	for i in 240:
+		var goal=Vector2(832,460)+Vector2.RIGHT.rotated(TAU*(i+1)/240.0)*195
+		arena.tick(1./60.,(goal-arena.hero)*60/368,false,false)
+		assert(arena.hero.distance_to(goal)<1.0)
+	assert(arena.hp==100)
 	b.folder="user://test_%d_"%Time.get_ticks_usec()
 	b.load_slot(1)
 	for n in range(1,6):
 		b.advance()
 		assert(b.wave==n)
 		for frame in 1200:
-			b.tick(1./60.,Vector2.RIGHT if b.hero.x<650 else Vector2.ZERO,true,false)
+			b.tick(1./60.,b.hero.direction_to(b.enemy) if b.hero.distance_to(b.enemy)>130 else Vector2.ZERO,true,false)
 		assert(b.foe==0 and b.hp>0)
 		b.save()
 		assert(not b.dirty)
