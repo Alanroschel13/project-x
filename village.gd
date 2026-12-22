@@ -27,10 +27,11 @@ func tree(x:float,z:float,h:float):
 func house(x:float,z:float,wall:Color,roof:Color):
 	var s:=signf(x)
 	var front:=x-s*2.56
+	var roof_tiles:= "tile_blue" if roof.b>roof.r else "tile_red"
 	box(x,1.7,z,5,3.4,6,wall)
 	box(x,.28,z,5.25,.56,6.2,Color("73665a"))
 	for j in [-1,1]:
-		piece("tile",Vector3(x+j*1.49,4.25,z),Vector3(3.98,.24,7),Color.WHITE,Vector3(0,0,-j*.59))
+		piece(roof_tiles,Vector3(x+j*1.49,4.25,z),Vector3(3.98,.24,7),Color.WHITE,Vector3(0,0,-j*.59))
 		for k in 8:
 			box(x+j*1.49,4.18,z-3.4+k*.98,4,.24,.12,WOOD,-j*.59)
 		for k in 6:
@@ -73,7 +74,7 @@ func _ready():
 	env.ambient_light_energy=.38
 	env.fog_enabled=true
 	env.fog_light_color=Color("c2d7da")
-	env.fog_density=.005
+	env.fog_density=.009
 	env.adjustment_enabled=true
 	env.adjustment_contrast=1.09
 	env.adjustment_saturation=1.14
@@ -108,6 +109,7 @@ func _ready():
 				var w:=.7-k*.123
 				piece("box",pos+Vector3(0,3.24-k*.135,.5),Vector3(.045,.14,w),Color("0b5863") if i%2 else Color("d58821"))
 		for j in range(-3,4):
+			if j==0: continue
 			var z:float=8.7*j+side*1.8
 			for k in 9:
 				piece("box",Vector3(side*7.58,2.88,z-1.65+.41*k),Vector3(1.9,.09,.415),Color("963525") if k%2 else Color("fbd899"),Vector3(0,0,side*.36))
@@ -116,6 +118,7 @@ func _ready():
 				box(side*6.72,1.28,z+post*1.67,.09,2.56,.09,WOOD)
 
 		for j in range(-3,4):
+			if j==0: continue
 			house(side*11.1,j*8.7+side*1.8,Color("efcb90") if j%2 else Color("c7ddc6"),Color("b45935") if j%2 else Color("305d68"))
 			tree(side*9,j*8.7+side*1.8+4.2,rng.randf_range(5,9))
 		for j in 70:
@@ -161,14 +164,21 @@ func _ready():
 		box(0,3,gate_z,2,.15,1.45,BRASS)
 		box(0,2.82,gate_z,.32,.32,.32,WOOD)
 		box(0,3.18,gate_z,1.72,.056,1.31,WOOD)
+	lantern_square()
 	basic.vertex_color_use_as_albedo=true
 	basic.vertex_color_is_srgb=true
 	for kind in groups:
 		var batch:=MultiMesh.new()
 		batch.transform_format=MultiMesh.TRANSFORM_3D
 		batch.use_colors=true
-		if kind=="box" or kind=="tile": batch.mesh=BoxMesh.new()
+		if kind=="box" or kind.begins_with("tile_"): batch.mesh=BoxMesh.new()
 		elif kind=="rock": batch.mesh=PrismMesh.new()
+		elif kind=="round":
+			var cylinder:=CylinderMesh.new()
+			cylinder.height=1
+			cylinder.radial_segments=24
+			cylinder.rings=0
+			batch.mesh=cylinder
 		else:
 			var cone:=CylinderMesh.new()
 			cone.top_radius=0
@@ -177,9 +187,10 @@ func _ready():
 			cone.radial_segments=9
 			batch.mesh=cone
 		batch.mesh.material=basic
-		if kind=="tile":
+		if kind.begins_with("tile_"):
 			var tiles:=StandardMaterial3D.new()
 			tiles.albedo_texture=preload("res://Content/StageArt/Tiles.png")
+			tiles.albedo_color=Color("739fae") if kind=="tile_blue" else Color("e1b59b")
 			tiles.uv1_triplanar=true
 			tiles.uv1_world_triplanar=true
 			tiles.uv1_scale=Vector3(.31,.31,.31)
@@ -191,3 +202,57 @@ func _ready():
 		var obj:=MultiMeshInstance3D.new()
 		obj.multimesh=batch
 		add_child(obj)
+
+
+func lantern_square():
+	var stone:=Color("667681")
+	var dark_stone:=Color("384c59")
+	var teal:=Color("2a7777")
+	var cloth:=Color("25776d")
+	var gold:=Color("f5c169")
+	# Floor inlay sits flush with the existing walkable axis.
+	piece("round",Vector3(0,.012,.65),Vector3(11.3,.025,11.3),dark_stone)
+	piece("round",Vector3(0,.025,.65),Vector3(10.9,.025,10.9),stone)
+	piece("round",Vector3(0,.037,.65),Vector3(8.9,.025,8.9),dark_stone)
+	piece("round",Vector3(0,.049,.65),Vector3(8.55,.025,8.55),stone)
+	for i in 12:
+		var a:=TAU*i/12
+		piece("box",Vector3(cos(a)*4.62,.052,.65+sin(a)*4.62),Vector3(.48,.022,.13),gold,Vector3(0,-a,0))
+	for i in 8:
+		var a:=TAU*i/8
+		piece("box",Vector3(sin(a)*2.1,.063,.65+cos(a)*2.1),Vector3(.078,.026,1.6),gold,Vector3(0,a,0))
+	for side in [-1,1]:
+		var x:float=side*7.1
+		for z in [-3.6,4.9]:
+			box(x,.23,z,1.28,.46,1.28,stone)
+			piece("round",Vector3(x,1.04,z),Vector3(.55,1.7,.55),dark_stone)
+			piece("round",Vector3(x,1.97,z),Vector3(.97,.25,.97),TRIM)
+			piece("round",Vector3(x,2.16,z),Vector3(.48,.38,.48),gold)
+			piece("cone",Vector3(x,2.44,z),Vector3(.65,.23,.65),dark_stone)
+			piece("box",Vector3(x,2.73,z),Vector3(.14,1.7,.13),WOOD)
+		box(x,3.52,.65,.22,.2,8.8,WOOD)
+		for i in 7:
+			var z:=i*1.17-2.88
+			var hang:=.18*sin(PI*i/6.)
+			box(x,3.37-hang,z,.06,.24,.06,WOOD)
+			piece("round",Vector3(x,3.04-hang,z),Vector3(.43,.49,.43),gold if i%2 else teal)
+			piece("round",Vector3(x,2.78-hang,z),Vector3(.25,.07,.25),TRIM)
+		var tent_x:float=side*10.
+		for z in [-2.7,2.7]:
+			box(tent_x,1.54,z,.16,3.1,.16,WOOD)
+			box(tent_x,1.25,z,3.65,2.5,.15,cloth.darkened(.35))
+		for end in [-1,1]:
+			piece("box",Vector3(tent_x+end*.98,2.88,0),Vector3(2.22,.12,5.65),cloth,Vector3(0,0,-end*.51))
+			box(tent_x+end*1.89,1.08,0,.12,2.15,5.55,cloth.darkened(.2))
+			box(tent_x+end*1.92,2.11,0,.12,.15,5.61,gold)
+		for i in 7:
+			var offset:=i*.71-2.2
+			box(side*11.94,.83,offset,.2,1.66,.58,TRIM)
+			piece("cone",Vector3(side*11.94,1.8,offset),Vector3(.39,.28,.39),WOOD)
+		# Planting and training props stay outside the combat lane.
+		for z in [-5.1,5.6]:
+			box(side*6.25,.1,z,1,.22,1.07,dark_stone)
+			piece("rock",Vector3(side*6.25,.47,z),Vector3(.99,.72,.95),Color("356755"))
+			for i in 5:
+				var a:=TAU*i/5.
+				piece("rock",Vector3(side*6.25+cos(a)*.35,.58,z+sin(a)*.32),Vector3(.16,.28,.17),Color("d6b35c"))

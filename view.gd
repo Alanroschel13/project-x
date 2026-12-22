@@ -106,6 +106,9 @@ func sync(b,dt:float,moving:bool):
 	cam.position=desired
 	cam.look_at(h+forward*2.6+Vector3.UP*.7)
 	hero.pose(dt,moving and b.active(),b.delay,b.dodge>.9)
+	for i in range(b.mobs.size(),actors.size()):
+		actors[i].visible=false
+		warnings[i].visible=false
 	for i in b.mobs.size():
 		var m=b.mobs[i]
 		var n:int=m.kind
@@ -121,7 +124,7 @@ func sync(b,dt:float,moving:bool):
 		var angry:bool=n==5 and m.life<=75
 		var tag:=labels[i]
 		tag.position=e+Vector3.UP*[0.,1.42,1.9,1.86,2.36,3.32][n]
-		tag.text=b.NAMES[n]+(" II" if angry else "")
+		tag.text="Alvo %d"%(i+1) if b.training else b.NAMES[n]+(" II" if angry else "")
 		tag.modulate=Color("ff8064") if m.chasing else Color("ffecac")
 		tag.set_meta("show",dist<12)
 		if n==1:

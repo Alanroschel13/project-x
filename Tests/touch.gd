@@ -8,6 +8,7 @@ func run():
 	root.add_child(node)
 	node.set_physics_process(false)
 	node.enter()
+	check_training(node)
 	var touch=InputEventScreenTouch.new()
 	touch.pressed=true
 	touch.position=Vector2(145,490)
@@ -31,3 +32,29 @@ func run():
 	assert(node.view.cam.is_position_in_frustum(node.view.hero.position+Vector3.UP))
 	print("PASS: multitoque, foco, câmera independente e monstros simultâneos")
 	quit()
+
+
+func check_training(node):
+	var campaign=node.game
+	var start:Vector2=campaign.hero
+	var xp:int=campaign.xp
+	var enter_touch:=InputEventScreenTouch.new()
+	enter_touch.pressed=true
+	enter_touch.position=node.TRAINING_BUTTON.get_center()
+	node._input(enter_touch)
+	assert(node.game.training and node.game!=campaign)
+	var practice=node.game
+	var target=practice.mobs[0]
+	var position:Vector2=target.pos
+	var skill_touch:=InputEventScreenTouch.new()
+	skill_touch.pressed=true
+	skill_touch.position=node.ORBS[0]
+	node._input(skill_touch)
+	assert(target.life<practice.HP[1] and practice.xp==xp)
+	practice.hit(target,1000)
+	assert(target.life==0 and not practice.dirty)
+	for i in 105: node._physics_process(1./60.)
+	assert(target.life==practice.HP[1] and target.pos==position)
+	node._input(enter_touch)
+	assert(node.game==campaign and not node.game.training)
+	assert(node.game.hero==start and node.game.xp==xp and node.fingers.is_empty())

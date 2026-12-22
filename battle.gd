@@ -2,6 +2,7 @@ extends RefCounted
 
 const Classes=preload("res://classes.gd")
 var job:=1
+var training:=false
 var impacts:Array=[]
 var swing:=0.0
 var special_time:=0.0
@@ -70,7 +71,7 @@ func load_slot(n:int) -> void:
 	blocked=false
 
 func save() -> void:
-	if blocked or not dirty:
+	if training or blocked or not dirty:
 		return
 	var file := ConfigFile.new()
 	file.set_value("hero","version",1)
@@ -82,6 +83,7 @@ func save() -> void:
 const START:=Vector2(832,1950)
 const BORDER:=1630.0
 const FIELD_MIN:=Vector2(318,-1490)
+const PRACTICE_START:=Vector2(832,690)
 const FIELD_MAX:=Vector2(1346,2410)
 class Mob:
 	var kind:int
@@ -119,8 +121,19 @@ func _init():
 	for row in [[1,655,1050],[2,978,948],[3,1200,342],[1,490,55],[4,810,-513],[5,832,-1260]]:
 		mobs.append(Mob.new(row[0],Vector2(row[1],row[2])))
 
+func setup_training():
+	training=true
+	hero=PRACTICE_START
+	rage=100
+	mobs.resize(3)
+	var offsets:=[Vector2(10,-192),Vector2(142,-263),Vector2(-95,-348)]
+	for i in mobs.size():
+		var m:=mobs[i]
+		m.home=hero+offsets[i]
+		m.reset()
+
 func safe() -> bool:
-	return hero.y>=BORDER
+	return not training and hero.y>=BORDER
 
 func active() -> bool:
 	return hp>0 and not blocked
@@ -143,6 +156,9 @@ func hit(m:Mob,amount:int):
 	if not m.life:
 		m.wind=0
 		m.chasing=false
+		if training:
+			m.respawn=1.6
+			return
 		m.respawn=45 if m.kind==5 else 25
 		xp=mini(900,xp+XP[m.kind])
 		dirty=true
@@ -241,8 +257,12 @@ func update_mob(m:Mob,dt:float):
 	m.flash-=dt
 	if m.life==0:
 		m.respawn-=dt
+		if training:
+			if m.respawn<=0: m.reset()
+			return
 		if m.respawn<=0 and hero.distance_to(m.home)>500: m.reset()
 		return
+	if training: return
 	var dist:=m.pos.distance_to(hero)
 	if m.chasing and (safe() or dist>720 or hero.distance_to(m.home)>890):
 		m.chasing=false
@@ -303,7 +323,10 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 	var rolling:=dodge>.9
 	if axis.length()>.12 and (delay<.1 or rolling): facing=axis.normalized()
 	hero=(hero+axis.limit_length()*dt*(768 if rolling else Classes.SPEED[job])).clamp(FIELD_MIN,FIELD_MAX)
-	if safe(): hp=max_hp()
+	if training:
+		hero=hero.clamp(Vector2(335,-280),Vector2(1329,990))
+		rage=100
+	elif safe(): hp=max_hp()
 	if delay<-.6: combo=0
 	if attack and not safe() and not rolling and delay<=0:
 		combo=combo%3+1

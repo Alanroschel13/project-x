@@ -12,6 +12,8 @@ const SKILLS := ["Corte","Guarda","Cura","Ruptura"]
 const Classes=preload("res://classes.gd")
 const PARTY=preload("res://Content/StageArt/Party.png")
 const FACES=[Vector2(219,282),Vector2(909,289),Vector2(558,303),Vector2(1239,313),Vector2(1548,292)]
+const TRAINING_BUTTON:=Rect2(785,13,82,40)
+var campaign:Battle
 var selecting:=true
 var selection:=1
 var angle:=PI+.2
@@ -40,9 +42,36 @@ func button(p:Vector2) -> int:
 		if p.distance_to(ORBS[i])<57: return i
 	return -1
 
+func toggle_training():
+	if game.training:
+		game=campaign
+		campaign=null
+	elif game.safe() and game.active():
+		campaign=game
+		game=Battle.new()
+		game.job=campaign.job
+		game.xp=campaign.xp
+		game.blade=campaign.blade
+		game.coat=campaign.coat
+		game.hp=game.max_hp()
+		game.setup_training()
+	else:
+		return
+	fingers.clear()
+	view.yaw=0
+	view.hero.rotation.y=0
+	view.sync(game,0,false)
+	queue_redraw()
+
 func _input(event:InputEvent) -> void:
 	if selecting:
 		select_input(event)
+		return
+	if (game.safe() or game.training) and (
+		(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_T)
+		or (event is InputEventScreenTouch and event.pressed and TRAINING_BUTTON.has_point(event.position))
+	):
+		toggle_training()
 		return
 	if game.safe() and ((event is InputEventKey and event.pressed and event.keycode==KEY_C) or (event is InputEventScreenTouch and event.pressed and Rect2(10,8,340,90).has_point(event.position))):
 		if not game.dirty:
@@ -139,7 +168,18 @@ func _draw() -> void:
 	draw_rect(Rect2(112,72,218,5),Color("384653"))
 	draw_rect(Rect2(112,72,2.18*game.rage,5),GOLD)
 	panel(Rect2(504,13,272,40),Color("0c1728cf"),rim,18)
-	label(504,40,272,"Abrigo  ·  Zona segura" if game.safe() else "Vila dos Sinos",18,GOLD)
+	var district:="Vila dos Sinos"
+	if game.training: district="Pátio de treino"
+	elif game.safe(): district="Abrigo  ·  Zona segura"
+	elif game.hero.y<300: district="Santuário do Sino"
+	else: district="Praça das Lanternas"
+	label(504,40,272,district,18,GOLD)
+	if game.safe() or game.training:
+		panel(TRAINING_BUTTON,INK,GOLD,10)
+		label(TRAINING_BUTTON.position.x,40,TRAINING_BUTTON.size.x,"Voltar" if game.training else "Treino",18,GOLD)
+	if game.training:
+		panel(Rect2(378,646,425,48),INK)
+		label(378,677,425,Classes.SPECIAL_HINT[game.job],19,GOLD)
 	if game.safe():
 		for i in 3:
 			var x:=873+128*i
@@ -234,6 +274,7 @@ func draw_select():
 
 func draw_combat():
 	var tint:Color=Classes.TRIM[game.job]
+	if game.training and game.special_time<=0: draw_training_area(tint)
 	if game.special_time>0 and game.job in [0,3,4]:
 		var progress:=1.-game.special_time/Classes.SPECIAL_DURATION
 		var radius:float=Classes.PULSE_RADIUS if game.job==4 else (Classes.SPECIAL_RANGE[0] if game.job==0 else 95.)
@@ -267,3 +308,36 @@ func draw_skill_ring(center:Vector2,radius:float,tint:Color):
 		if view.cam.is_position_behind(world): return
 		points.append(view.cam.unproject_position(world))
 	draw_polyline(points,tint,5.,true)
+
+
+func draw_training_area(tint:Color):
+	var target:=game.nearest(Classes.SPECIAL_RANGE[game.job])
+	var direction:Vector2=game.facing
+	if target and target.pos!=game.hero: direction=game.hero.direction_to(target.pos)
+	var origin:Vector2=game.hero
+	var reach:float=Classes.SPECIAL_RANGE[game.job]
+	var line_color:=Color(tint,.58)
+	match game.job:
+		0:
+			draw_skill_ring(origin,reach,line_color)
+		1:
+			var outline:=PackedVector2Array([origin])
+			for i in 25: outline.append(origin+direction.rotated(-PI/2+PI*i/24.)*reach)
+			outline.append(origin)
+			draw_ground_outline(outline,line_color)
+		2:
+			var side:=direction.orthogonal()*Classes.RAJADA_HALF_WIDTH
+			var end:=origin+direction*reach
+			draw_ground_outline(PackedVector2Array([origin-side,end-side,end+side,origin+side,origin-side]),line_color)
+		3:
+			draw_skill_ring(origin,reach,line_color)
+		4:
+			if target: draw_skill_ring(target.pos,Classes.PULSE_RADIUS,line_color)
+
+func draw_ground_outline(outline:PackedVector2Array,tint:Color):
+	var points:=PackedVector2Array()
+	for point in outline:
+		var world:=view.point(point)+Vector3.UP*.1
+		if view.cam.is_position_behind(world): return
+		points.append(view.cam.unproject_position(world))
+	draw_polyline(points,tint,2.5,true)
