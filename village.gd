@@ -1,0 +1,154 @@
+extends Node3D
+
+const WOOD := Color("56332a")
+const TRIM := Color("926041")
+const BRASS := Color("e3a345")
+var groups := {}
+var rng := RandomNumberGenerator.new()
+var basic := StandardMaterial3D.new()
+
+func piece(kind:String,p:Vector3,size:Vector3,tint:Color,rot:=Vector3.ZERO):
+	if not groups.has(kind): groups[kind]=[]
+	groups[kind].append([Transform3D(Basis.from_euler(rot).scaled_local(size),p),tint])
+
+func box(x,y,z,w,h,d,c,roll:=0.0):
+	piece("box",Vector3(x,y,z),Vector3(w,h,d),c,Vector3(0,0,roll))
+
+func tree(x:float,z:float,h:float):
+	box(x,h*.3,z,.28,h*.6,.28,WOOD)
+	for i in 5:
+		var w:=h*(.42-.052*i)
+		piece("cone",Vector3(x,h*(.36+i*.13),z),Vector3(w,h*.4,w),Color("174739").lerp(Color("659556"),i*.18))
+
+func house(x:float,z:float,wall:Color,roof:Color):
+	var s:=signf(x)
+	var front:=x-s*2.56
+	box(x,1.7,z,5,3.4,6,wall)
+	box(x,.28,z,5.25,.56,6.2,Color("73665a"))
+	for j in [-1,1]:
+		box(x+j*1.49,4.25,z,3.98,.24,7,roof,-j*.59)
+		for k in 8:
+			box(x+j*1.49,4.18,z-3.4+k*.98,4,.24,.12,WOOD,-j*.59)
+		for k in 6:
+			box(x,3.42+k*.315,z+j*3.01,5-k*.84,.32,.14,TRIM)
+		box(x,4.38,z+j*3.12,.18,2.25,.18,WOOD)
+		box(x,2.3,z+j*3.08,5.12,.15,.16,WOOD)
+		for k in [-1,1]:
+			box(x+k*1.25,1.52,z+j*3.1,1.05,1.25,.12,WOOD)
+			box(x+k*1.25,1.52,z+j*3.17,.84,1,.04,Color("ffc666"))
+			box(x+k*1.25,1.52,z+j*3.21,.08,1.05,.05,WOOD)
+			box(x+k*1.25,1.52,z+j*3.21,.85,.08,.05,WOOD)
+		box(front,1.58,z+j*1.96,.15,1.2,1.1,WOOD)
+		box(front-s*.1,1.58,z+j*1.96,.1,1,.9,Color("ffbb54"))
+		box(front-s*.15,1.58,z+j*1.96,.12,1,.09,WOOD)
+		box(front-s*.15,1.58,z+j*1.96,.12,.08,1,WOOD)
+	for k in [-3,-1,1,3]:
+		box(front,1.6,z+k,.22,3.2,.2,WOOD)
+	for y in [.6,2.55,3.14]:
+		box(front,y,z,.24,.2,6.35,WOOD)
+	box(front,1.15,z,.2,2.32,1.7,WOOD)
+	for k in 7: box(front-s*.12,1.18,z-.66+k*.22,.1,2.14,.2,TRIM)
+	box(front-s*.26,1.15,z+.37,.14,.14,.14,BRASS)
+	box(front-s*.35,.08,z,.94,.16,2,Color("988379"))
+	box(x,5.35,z,.32,.32,7.24,WOOD)
+	box(x+.84,4.9,z+1.75,.66,2.35,.72,Color("745e52"))
+	box(x+.84,6.05,z+1.75,.87,.24,.96,WOOD)
+
+func _ready():
+	rng.seed=820
+	var env:=Environment.new()
+	env.background_mode=Environment.BG_SKY
+	env.sky=Sky.new()
+	var sky:=ProceduralSkyMaterial.new()
+	sky.sky_top_color=Color("478acf")
+	sky.sky_horizon_color=Color("ffefd1")
+	sky.sun_angle_max=8
+	env.sky.sky_material=sky
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("e1ebff")
+	env.ambient_light_energy=.38
+	env.fog_enabled=true
+	env.fog_light_color=Color("c2d7da")
+	env.fog_density=.009
+	var world:=WorldEnvironment.new()
+	world.environment=env
+	add_child(world)
+	var sun:=DirectionalLight3D.new()
+	sun.rotation_degrees=Vector3(-47,-32,0)
+	sun.light_color=Color("ffe1ad")
+	sun.light_energy=.83
+	sun.shadow_enabled=true
+	sun.directional_shadow_max_distance=32
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	add_child(sun)
+	var road:=MeshInstance3D.new()
+	var plane:=PlaneMesh.new()
+	plane.size=Vector2(15,74)
+	var mat:=StandardMaterial3D.new()
+	mat.albedo_color=Color("b9b9b9")
+	mat.albedo_texture=preload("res://Content/StageArt/Stone.png")
+	mat.uv1_scale=Vector3(4,20,1)
+	plane.material=mat
+	road.mesh=plane
+	add_child(road)
+	box(0,-.13,0,150,.18,150,Color("75924a"))
+	for side in [-1,1]:
+		for j in range(-3,4):
+			house(side*11.1,j*8.7+side*1.8,Color("efcb90") if j%2 else Color("c7ddc6"),Color("b45935") if j%2 else Color("305d68"))
+			tree(side*9,j*8.7+side*1.8+4.2,rng.randf_range(5,9))
+		for j in 70:
+			var z:=j*.85-30
+			box(side*7.35,.04,z,.27,.2,.8,Color("afa18a"))
+			for k in 3:
+				var x:float=side*rng.randf_range(7.54,8.17)
+				piece("rock",Vector3(x,.12,z),Vector3(.53,.63,.62),Color("49814a"))
+				piece("rock",Vector3(x,.42,z),Vector3.ONE*.13,Color("f6b235") if j%2 else Color("e8dfff"))
+		for j in 12:
+			var z:=j*4.-22
+			box(side*7.02,1.35,z,.13,2.7,.13,WOOD)
+			box(side*6.76,2.64,z,.8,.12,.14,WOOD)
+			box(side*6.51,2.27,z,.34,.52,.34,BRASS)
+			box(side*6.51,2.27,z,.36,.33,.36,Color("ffe092"))
+			piece("cone",Vector3(side*6.51,2.61,z),Vector3(.68,.32,.68),WOOD)
+	for j in 80:
+		var a:=TAU*j/80
+		var r:=rng.randf_range(34,54)
+		tree(cos(a)*r,sin(a)*r,rng.randf_range(4,13))
+		if j%3==0:
+			var h:=rng.randf_range(30,67)
+			piece("cone",Vector3(cos(a)*58,0,sin(a)*58),Vector3(46,h,46),Color("596e78"))
+			piece("cone",Vector3(cos(a)*58,h*.405,sin(a)*58),Vector3(9.3,h*.2,9.3),Color("f5f6e9"))
+	for end in [-1,1]:
+		for j in [-1,1]:
+			box(j*3,3,end*21,1,6,1,WOOD)
+			box(j*3,1,end*21,1.45,2,1.45,Color("837767"))
+			box(j*3,5,end*21,1.3,.26,1.3,BRASS)
+			tree(j*5.6,end*20,8)
+		box(0,5.6,end*21,9,.6,1.5,WOOD)
+		box(0,6,end*21,9.6,.26,2,Color("265361"))
+		box(0,5,end*21,.18,1.3,.18,WOOD)
+		piece("cone",Vector3(0,4,end*21),Vector3(1.9,2.1,1.9),BRASS)
+		box(0,3,end*21,2,.15,1.45,BRASS)
+	basic.vertex_color_use_as_albedo=true
+	basic.vertex_color_is_srgb=true
+	for kind in groups:
+		var batch:=MultiMesh.new()
+		batch.transform_format=MultiMesh.TRANSFORM_3D
+		batch.use_colors=true
+		if kind=="box": batch.mesh=BoxMesh.new()
+		elif kind=="rock": batch.mesh=PrismMesh.new()
+		else:
+			var cone:=CylinderMesh.new()
+			cone.top_radius=0
+			cone.bottom_radius=.5
+			cone.height=1
+			cone.radial_segments=9
+			batch.mesh=cone
+		batch.mesh.material=basic
+		batch.instance_count=groups[kind].size()
+		for i in batch.instance_count:
+			batch.set_instance_transform(i,groups[kind][i][0])
+			batch.set_instance_color(i,groups[kind][i][1])
+		var obj:=MultiMeshInstance3D.new()
+		obj.multimesh=batch
+		add_child(obj)

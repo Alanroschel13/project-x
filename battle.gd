@@ -13,7 +13,7 @@ var hp := 100
 var foe := 0
 var rage := 30
 var hero := Vector2(715,605)
-var enemy := Vector2(950,305)
+var enemy := Vector2(938,228)
 var facing := Vector2.UP
 var strike := 2.0
 var dodge := 0.0
@@ -90,7 +90,7 @@ func advance() -> void:
 	hp=mini(max_hp(),hp+20)
 	foe=HP[wave]
 	hero=Vector2(715,605)
-	enemy=[Vector2.ZERO,Vector2(950,305),Vector2(530,330),Vector2(1070,420),Vector2(765,315),Vector2(858,320)][wave]
+	enemy=[Vector2.ZERO,Vector2(938,228),Vector2(530,330),Vector2(1070,420),Vector2(765,315),Vector2(858,320)][wave]
 	facing=hero.direction_to(enemy)
 	rage=30
 	strike=2

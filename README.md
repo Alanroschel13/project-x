@@ -1,6 +1,6 @@
-# A Ponte dos Nomes · 0.6
+# A Ponte dos Nomes · 0.7
 
-Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. A travessia contém cinco combates do Guerreiro até o Sineiro. A Praça dos Sinos usa câmera superior, movimento livre em oito direções no teclado e analógico no toque. O Guerreiro muda de pose em quatro direções. Os cinco encontros compartilham a praça e ainda não há ciclos de caminhada.
+Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. A travessia contém cinco combates do Guerreiro até o Sineiro. A Vila dos Sinos tem câmera em terceira pessoa, cenário e Guerreiro modelados em 3D. Os inimigos usam ilustrações 2D orientadas para a câmera. Os cinco encontros compartilham a mesma rua.
 
 ## Jogar
 
@@ -8,6 +8,7 @@ No Android ARM64, instale o APK de desenvolvimento em um aparelho de teste e abr
 
 - Toque em Avançar ou pressione Espaço para sair do abrigo.
 - Arraste o direcional ou use WASD. Segure Atacar ou Espaço para encadear três golpes.
+- Arraste em uma área livre ou use Q e E para girar. A câmera volta a acompanhar o inimigo depois de 2,5 segundos ou ao atacar.
 - O círculo vermelho indica o próximo ataque. Use Esquiva ou Shift para escapar.
 - Use 1 a 4 para ativar habilidades. No abrigo, 1 alterna perfis, 2 troca a espada e 3 troca o traje. Veja [progressão e salvamento](Docs/warrior.md).
 - Solte o ataque e pressione novamente para avançar depois da vitória.
