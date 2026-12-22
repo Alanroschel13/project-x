@@ -1,65 +1,106 @@
 #include "AetherMode.h"
 #include "Engine/Canvas.h"
-#include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Aether, "Aether");
 
 AAetherMode::AAetherMode()
 {
     DefaultPawnClass = nullptr;
+    PlayerControllerClass = AAetherController::StaticClass();
     HUDClass = AAetherHUD::StaticClass();
+}
+
+void AAetherController::PlayerTick(float DeltaTime)
+{
+    Super::PlayerTick(DeltaTime);
+    int32 W,H;
+    GetViewportSize(W,H);
+    const float Scale=FMath::Min(W/800.f,H/360.f);
+    if (Scale<=0) return;
+    float DX=float(IsInputKeyDown(EKeys::D))-IsInputKeyDown(EKeys::A);
+    float DY=float(IsInputKeyDown(EKeys::S))-IsInputKeyDown(EKeys::W);
+    bool Attack=IsInputKeyDown(EKeys::SpaceBar);
+    bool Dodge=IsInputKeyDown(EKeys::LeftShift);
+    for (int i=0;i<4;++i)
+    {
+        float U=0,V=0;
+        bool Down=false;
+        GetInputTouchState(static_cast<ETouchIndex::Type>(i),U,V,Down);
+        if (!Down) continue;
+        U=(U-W*0.5f)/Scale+400;
+        V=(V-H*0.5f)/Scale+180;
+        if (U>=10 && U<=170 && V>=230 && V<=355)
+        {
+            DX=(U-90)/45;
+            DY=(V-292)/45;
+            if (DX*DX+DY*DY<0.04f) DX=DY=0;
+        }
+        if (V>=275 && V<=350)
+        {
+            Dodge |= U>=555 && U<655;
+            Attack |= U>=665 && U<785;
+        }
+    }
+    Stage.Tick(DeltaTime,DX,DY,Attack,Dodge);
 }
 
 void AAetherHUD::DrawHUD()
 {
     Super::DrawHUD();
-    if (!Canvas || !PlayerOwner) return;
-    const float S = FMath::Min(Canvas->SizeX / 800.f, Canvas->SizeY / 360.f);
-    if (S <= 0) return;
-    const float X = (Canvas->SizeX - 800*S)/2, Y = (Canvas->SizeY - 360*S)/2;
-    bool Keys[] = {PlayerOwner->IsInputKeyDown(EKeys::A), PlayerOwner->IsInputKeyDown(EKeys::D),
-                   PlayerOwner->IsInputKeyDown(EKeys::LeftShift), PlayerOwner->IsInputKeyDown(EKeys::SpaceBar)};
-    for (int i=0; i<4; ++i)
-    {
-        float U,V;
-        bool Down;
-        PlayerOwner->GetInputTouchState(static_cast<ETouchIndex::Type>(i),U,V,Down);
-        if (!Down) continue;
-        U=(U-X)/S; V=(V-Y)/S;
-        const int Slot = int(U/100);
-        if (V>=275 && V<=355 && U>=0 && U<800 && (Slot<2 || Slot>=6))
-            Keys[Slot<2 ? Slot : Slot-4]=true;
-    }
-    if (Duel.Finished())
-    {
-        if (Keys[3] && !Held) Duel = {};
-    }
-    else Duel.Step(FMath::Min(GetWorld()->GetDeltaSeconds(),0.05f),float(Keys[1])-Keys[0],Keys[3],Keys[2]);
-    Held=Keys[3];
-    const FLinearColor Blue(0.1f,0.75f,0.8f), Red(0.95f,0.22f,0.12f);
-    auto Box = [&](float L,float T,float W,float H,FLinearColor C){
+    const auto* PC=Cast<AAetherController>(PlayerOwner);
+    if (!Canvas || !PC) return;
+    const auto& Level=PC->Stage;
+    const auto& Fight=Level.fight;
+    const float S=FMath::Min(Canvas->SizeX/800.f,Canvas->SizeY/360.f);
+    if (S<=0) return;
+    const float X=(Canvas->SizeX-800*S)/2,Y=(Canvas->SizeY-360*S)/2;
+    const FLinearColor Blue(0.1f,0.75f,0.8f), Red(0.95f,0.22f,0.12f), Ink(0.035f,0.07f,0.12f);
+    auto Box=[&](float L,float T,float W,float H,FLinearColor C){
         DrawRect(C,X+L*S,Y+T*S,W*S,H*S);
     };
-    auto Label = [&](float L,float T,const FString& Text){
-        DrawText(Text,FLinearColor::White,X+L*S,Y+T*S,nullptr,1.4f*S);
+    auto Label=[&](float L,float T,const FString& Text){
+        DrawText(Text,FLinearColor::White,X+L*S,Y+T*S,nullptr,1.3f*S);
     };
-    Box(0,0,800,360,FLinearColor(0.025f,0.04f,0.08f));
+    auto Ring=[&](float U,float V,float Radius,FLinearColor Color){
+        for (int i=0;i<32;++i)
+        {
+            const float A=i*PI/16,B=(i+1)*PI/16;
+            DrawLine(X+(U+Radius*FMath::Cos(A))*S,Y+(V+Radius*FMath::Sin(A))*S,
+                     X+(U+Radius*FMath::Cos(B))*S,Y+(V+Radius*FMath::Sin(B))*S,Color,2*S);
+        }
+    };
+    const TCHAR* Names[]={TEXT("ABRIGO"),TEXT("CARANGUEJO DE BRONZE"),TEXT("LANCEIRO OCO"),
+        TEXT("MARIPOSA DE SAL"),TEXT("MESTRE DAS CORRENTES"),TEXT("SINEIRO")};
+    const int Wave=Level.wave;
+    Box(0,0,800,360,Ink);
+    Box(0,65,800,200,FLinearColor(0.07f,0.14f,0.18f));
     Label(20,15,TEXT("GUERREIRO"));
-    Label(510,15,Duel.Enraged()?TEXT("SINEIRO  /  II"):TEXT("SINEIRO  /  I"));
-    Box(20,42,Duel.health*2.7f,8,Blue);
-    Box(510,42,Duel.boss*1.8f,8,Red);
-    Box(0,226,800,2,Blue);
-    if (Duel.strike<=0.55f && !Duel.Finished()) Box(Duel.enemy-95,215,190,10,Red);
-    Box(Duel.enemy-21,149,42,76,Red);
-    Box(Duel.x-14,174,28,51,Duel.dodge>0.9f ? FLinearColor::White : Blue);
-    if (Duel.delay>0.15f) Box(Duel.x+(Duel.enemy>Duel.x?0:-110),194,110,5,FLinearColor::White);
-    if (Duel.Finished()) Label(250,90,Duel.boss==0?TEXT("VITORIA  /  ATACAR para repetir"):TEXT("DERROTA  /  ATACAR para repetir"));
-    const TCHAR* Labels[]={TEXT("<"),TEXT(">"),TEXT("ESQUIVA"),TEXT("ATACAR")};
-    for (int i=0;i<4;++i)
+    Label(344,15,Wave==0?TEXT("ABRIGO"):Wave==1?TEXT("MARGEM"):Wave<5?TEXT("PONTE"):TEXT("PATIO"));
+    Box(20,42,Fight.health*2.7f,8,Blue);
+    if (Wave)
     {
-        const float L=(i<2?i:i+4)*100.f;
-        Box(L+3,275,94,80,Keys[i]?Blue:FLinearColor(0.1f,0.16f,0.24f));
-        Label(L+10,303,Labels[i]);
+        Label(510,15,Names[Wave]);
+        if (Fight.Enraged()) Label(750,15,TEXT("II"));
+        Box(510,42,270.f*Fight.boss/Level.Life[Wave],8,Red);
     }
+    if (!Level.Waiting())
+    {
+        if (Fight.strike<=0.55f) Ring(Fight.enemy,Fight.enemyY,95,Red);
+        Box(Fight.enemy-15,Fight.enemyY-30,30,30,Red);
+        Box(Fight.x-10,Fight.y-25,20,25,Fight.dodge>0.9f?FLinearColor::White:Blue);
+        if (Fight.delay>0.15f) Ring(Fight.x,Fight.y,110,Blue);
+        Box(10,230,160,125,FLinearColor(0,0,0,0.35f));
+        Ring(90,292,45,Blue);
+        Label(60,282,TEXT("MOVER"));
+        Box(555,275,100,75,Fight.dodge>0?Ink:Blue);
+        Label(565,303,TEXT("ESQUIVA"));
+    }
+    else
+    {
+        Label(170,150,Level.Won()?TEXT("Vitoria! Uma voz sob a ponte chama seu nome."):
+              Level.Lost()?TEXT("Derrota. Volte ao abrigo."):Wave?TEXT("Caminho livre. Recupere ate 20 PV e avance."):
+              TEXT("A Ponte dos Nomes   /   Silencie o Sineiro."));
+    }
+    Box(665,275,120,75,Red);
+    Label(681,303,Level.Waiting()?(Level.Lost()||Level.Won()?TEXT("VOLTAR"):TEXT("AVANCAR")):TEXT("ATACAR"));
 }

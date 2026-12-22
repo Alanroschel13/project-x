@@ -1,12 +1,12 @@
 # Projeto Aether
 
-Protótipo 0.1 do duelo da primeira fase. O Guerreiro enfrenta o Sineiro em uma faixa horizontal. Formas geométricas temporárias representam os combatentes. A faixa vermelha avisa onde o golpe vai cair.
+Protótipo 0.2 da Ponte dos Nomes. Saia do abrigo, vença um combate na margem, três na ponte e enfrente o Sineiro no pátio. O círculo vermelho mostra o alcance do próximo golpe. Os desenhos definitivos ainda estão pendentes.
 
 ## Executar
 
 Com Unreal Engine 5.6 e toolchain C++ instalados, gere os arquivos de projeto de Aether.uproject, compile AetherEditor em Development Editor, abra o projeto e use Play em janela separada. O mapa Entry usa AAetherMode. A versão 5.6 é provisória.
 
-Use A/D para andar, Espaço para atacar e Shift para esquivar. No celular use os quatro botões inferiores. Segure ataque para encadear três golpes. Após vitória ou derrota, solte e pressione ataque para reiniciar.
+Use WASD para andar, Espaço para avançar ou atacar e Shift para esquivar. No celular use o direcional esquerdo e os botões à direita. Segure ataque para encadear três golpes. Solte e pressione de novo após cada combate. A passagem recupera até 20 PV. Vitória ou derrota permite voltar ao abrigo.
 
 ## Verificar
 
@@ -14,4 +14,10 @@ Execute `sh Tests/check.sh` com Python 3 e g++ no Linux. O teste cobre a lógica
 
 ## Gate 0
 
-A integração Unreal e o empacotamento Android ainda precisam ser validados. Simulação no HUD apenas para o teste de combate. Antes de expandir, mover atualização para o gameplay, integrar o Guerreiro Paper2D e validar o custo do primeiro flipbook. Consulte [a fase inicial](Docs/stg_001.md).
+A integração Unreal e o empacotamento Android ainda precisam ser validados. A simulação roda no controlador em passos de 120 Hz. O HUD desenha o estado. Próximo marco técnico — validar o primeiro flipbook Paper2D e o toque simultâneo.
+
+## QA Android
+
+Com o APK instalado e o aparelho dedicado desbloqueado, consulte `adb devices`. Execute `sh Tests/android.sh SERIAL PACOTE` na raiz usando o identificador real da build. O script abre o app e pede confirmação no abrigo e no chefe para registrar telas, memória, estado térmico, frames e logs em Saved/QA. Mantenha essas capturas locais, pois podem conter dados do aparelho. Confira se as telas correspondem às etapas e se o ataque funciona durante o movimento.
+
+O tempo reportado por am start depende do estado anterior do processo. O gfxinfo pode omitir frames da superfície da Unreal. Meça o P95 de apresentação com Perfetto FrameTimeline em aparelho compatível. Compare sessões de 30 minutos em Mali e Adreno, registrando FPS nos minutos 5–10 e 25–30, PSS e estado térmico. Emulação serve para verificar fluxo e controles.
