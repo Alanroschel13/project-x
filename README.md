@@ -1,6 +1,6 @@
-# A Ponte dos Nomes · 0.7
+# A Ponte dos Nomes · 0.8
 
-Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. A travessia contém cinco combates do Guerreiro até o Sineiro. A Vila dos Sinos tem câmera em terceira pessoa, cenário e Guerreiro modelados em 3D. Os inimigos usam ilustrações 2D orientadas para a câmera. Os cinco encontros compartilham a mesma rua.
+Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. A travessia contém cinco combates do Guerreiro até o Sineiro. A Vila dos Sinos tem câmera em terceira pessoa, cenário e Guerreiro modelados em 3D. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. Os cinco encontros compartilham a mesma rua.
 
 ## Jogar
 

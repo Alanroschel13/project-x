@@ -1,5 +1,6 @@
 extends Node3D
 
+var crab:=preload("res://crab.gd").new()
 var cam:=Camera3D.new()
 var hero:=preload("res://warrior.gd").new()
 var foe:=Sprite3D.new()
@@ -25,6 +26,7 @@ func ring(obj:MeshInstance3D,r:float,col:Color):
 func _ready():
 	add_child(preload("res://village.gd").new())
 	add_child(hero)
+	add_child(crab)
 	add_child(foe)
 	add_child(cam)
 	cam.fov=54
@@ -65,7 +67,11 @@ func sync(b,dt:float,moving:bool,attack:bool):
 	hero.position=h
 	hero.rotation.y=lerp_angle(hero.rotation.y,-yaw,1-exp(-dt*18))
 	hero.pose(dt,moving and b.active(),b.delay,b.dodge>.9)
-	foe.visible=b.active()
+	crab.visible=b.active() and n==1
+	crab.position=e
+	crab.rotation.y=-bearing
+	crab.animate(dt,clampf(1.0-b.strike/.55,0,1))
+	foe.visible=b.active() and n!=1
 	foe.position=e+Vector3.UP*[0.,.52,.68,.96,.88,1.43][n]
 	foe.modulate=Color("ff9477") if n==5 and b.foe<=75 else Color.WHITE
 	warning.visible=b.active() and b.strike<=.55

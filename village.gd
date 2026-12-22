@@ -18,6 +18,10 @@ func tree(x:float,z:float,h:float):
 	box(x,h*.3,z,.28,h*.6,.28,WOOD)
 	for i in 5:
 		var w:=h*(.42-.052*i)
+		for k in 5:
+			if h>10 and k>1: continue
+			var a:=k*TAU/5+i
+			piece("cone",Vector3(x+cos(a)*w*.23,h*(.33+i*.13),z+sin(a)*w*.23),Vector3(w*.62,h*.25,w*.62),Color("144034").lerp(Color("478663"),i*.17),Vector3(.21*cos(a),a,.29))
 		piece("cone",Vector3(x,h*(.36+i*.13),z),Vector3(w,h*.4,w),Color("174739").lerp(Color("659556"),i*.18))
 
 func house(x:float,z:float,wall:Color,roof:Color):
@@ -26,7 +30,7 @@ func house(x:float,z:float,wall:Color,roof:Color):
 	box(x,1.7,z,5,3.4,6,wall)
 	box(x,.28,z,5.25,.56,6.2,Color("73665a"))
 	for j in [-1,1]:
-		box(x+j*1.49,4.25,z,3.98,.24,7,roof,-j*.59)
+		piece("tile",Vector3(x+j*1.49,4.25,z),Vector3(3.98,.24,7),Color.WHITE,Vector3(0,0,-j*.59))
 		for k in 8:
 			box(x+j*1.49,4.18,z-3.4+k*.98,4,.24,.12,WOOD,-j*.59)
 		for k in 6:
@@ -65,18 +69,21 @@ func _ready():
 	sky.sun_angle_max=8
 	env.sky.sky_material=sky
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("e1ebff")
+	env.ambient_light_color=Color("b3c8eb")
 	env.ambient_light_energy=.38
 	env.fog_enabled=true
 	env.fog_light_color=Color("c2d7da")
-	env.fog_density=.009
+	env.fog_density=.005
+	env.adjustment_enabled=true
+	env.adjustment_contrast=1.09
+	env.adjustment_saturation=1.14
 	var world:=WorldEnvironment.new()
 	world.environment=env
 	add_child(world)
 	var sun:=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-47,-32,0)
 	sun.light_color=Color("ffe1ad")
-	sun.light_energy=.83
+	sun.light_energy=.77
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=32
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -85,7 +92,7 @@ func _ready():
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(15,74)
 	var mat:=StandardMaterial3D.new()
-	mat.albedo_color=Color("b9b9b9")
+	mat.albedo_color=Color("96959e")
 	mat.albedo_texture=preload("res://Content/StageArt/Stone.png")
 	mat.uv1_scale=Vector3(4,20,1)
 	plane.material=mat
@@ -93,6 +100,21 @@ func _ready():
 	add_child(road)
 	box(0,-.13,0,150,.18,150,Color("75924a"))
 	for side in [-1,1]:
+		for i in 12:
+			var pos:=Vector3(side*5.7,0,-10+i*1.65)
+			piece("box",pos+Vector3.UP*1.74,Vector3(.14,3.48,.14),WOOD)
+			piece("box",pos+Vector3.UP*3.35,Vector3(.16,.16,1.18),TRIM)
+			for k in 5:
+				var w:=.7-k*.123
+				piece("box",pos+Vector3(0,3.24-k*.135,.5),Vector3(.045,.14,w),Color("0b5863") if i%2 else Color("d58821"))
+		for j in range(-3,4):
+			var z:float=8.7*j+side*1.8
+			for k in 9:
+				piece("box",Vector3(side*7.58,2.88,z-1.65+.41*k),Vector3(1.9,.09,.415),Color("963525") if k%2 else Color("fbd899"),Vector3(0,0,side*.36))
+				box(side*6.7,2.39,z-1.65+.41*k,.09,.31,.41,Color("963525") if k%2 else Color("fbd899"))
+			for post in [-1,1]:
+				box(side*6.72,1.28,z+post*1.67,.09,2.56,.09,WOOD)
+
 		for j in range(-3,4):
 			house(side*11.1,j*8.7+side*1.8,Color("efcb90") if j%2 else Color("c7ddc6"),Color("b45935") if j%2 else Color("305d68"))
 			tree(side*9,j*8.7+side*1.8+4.2,rng.randf_range(5,9))
@@ -110,8 +132,8 @@ func _ready():
 			box(side*6.51,2.27,z,.34,.52,.34,BRASS)
 			box(side*6.51,2.27,z,.36,.33,.36,Color("ffe092"))
 			piece("cone",Vector3(side*6.51,2.61,z),Vector3(.68,.32,.68),WOOD)
-	for j in 80:
-		var a:=TAU*j/80
+	for j in 48:
+		var a:=TAU*j/48
 		var r:=rng.randf_range(34,54)
 		tree(cos(a)*r,sin(a)*r,rng.randf_range(4,13))
 		if j%3==0:
@@ -126,16 +148,25 @@ func _ready():
 			tree(j*5.6,end*20,8)
 		box(0,5.6,end*21,9,.6,1.5,WOOD)
 		box(0,6,end*21,9.6,.26,2,Color("265361"))
+		for k in 9:
+			box(k-4,5.6,end*21,.14,.66,1.53,BRASS)
+		for j in [-1,1]:
+			for k in 9:
+				box(j*3,2.4+k*.27,end*21,1.02,.025,1.02,TRIM)
+			box(j*3,1.95,end*21,1.54,.12,1.54,TRIM)
+			for y in [2.26,4.7]: box(j*3,y,end*21,1.09,.135,1.09,BRASS)
 		box(0,5,end*21,.18,1.3,.18,WOOD)
 		piece("cone",Vector3(0,4,end*21),Vector3(1.9,2.1,1.9),BRASS)
 		box(0,3,end*21,2,.15,1.45,BRASS)
+		box(0,2.82,end*21,.32,.32,.32,WOOD)
+		box(0,3.18,end*21,1.72,.056,1.31,WOOD)
 	basic.vertex_color_use_as_albedo=true
 	basic.vertex_color_is_srgb=true
 	for kind in groups:
 		var batch:=MultiMesh.new()
 		batch.transform_format=MultiMesh.TRANSFORM_3D
 		batch.use_colors=true
-		if kind=="box": batch.mesh=BoxMesh.new()
+		if kind=="box" or kind=="tile": batch.mesh=BoxMesh.new()
 		elif kind=="rock": batch.mesh=PrismMesh.new()
 		else:
 			var cone:=CylinderMesh.new()
@@ -145,6 +176,13 @@ func _ready():
 			cone.radial_segments=9
 			batch.mesh=cone
 		batch.mesh.material=basic
+		if kind=="tile":
+			var tiles:=StandardMaterial3D.new()
+			tiles.albedo_texture=preload("res://Content/StageArt/Tiles.png")
+			tiles.uv1_triplanar=true
+			tiles.uv1_world_triplanar=true
+			tiles.uv1_scale=Vector3(.31,.31,.31)
+			batch.mesh.material=tiles
 		batch.instance_count=groups[kind].size()
 		for i in batch.instance_count:
 			batch.set_instance_transform(i,groups[kind][i][0])

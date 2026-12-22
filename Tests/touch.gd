@@ -29,6 +29,16 @@ func run():
 	node.view.sync(node.game,0.1,false,false)
 	assert(absf(node.view.yaw-previous-0.5)<0.01)
 	assert(node.view.cam.is_position_in_frustum(node.view.hero.position+Vector3.UP))
-	assert(node.view.cam.is_position_in_frustum(node.view.foe.position))
+	assert(node.view.cam.is_position_in_frustum(node.view.crab.position))
+	assert(node.view.crab.visible and not node.view.foe.visible)
+	node.game.strike=0.1
+	node.view.sync(node.game,0.01,false,false)
+	assert(node.view.warning.visible and node.view.crab.claws[0].rotation.x < -0.4)
+	for i in range(2,6):
+		node.game.foe=0
+		node.game.advance()
+		node.view.sync(node.game,0.01,false,false)
+		assert(node.game.wave==i and node.view.foe.visible and not node.view.crab.visible)
+		assert(node.view.cam.is_position_in_frustum(node.view.foe.position))
 	print("PASS: multitoque e perda de foco")
 	quit()
