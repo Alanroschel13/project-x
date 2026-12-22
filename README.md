@@ -1,17 +1,17 @@
-# A Ponte dos Nomes · 0.8
+# A Ponte dos Nomes · 0.9
 
-Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. A travessia contém cinco combates do Guerreiro até o Sineiro. A Vila dos Sinos tem câmera em terceira pessoa, cenário e Guerreiro modelados em 3D. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. Os cinco encontros compartilham a mesma rua.
+Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. Seis monstros de cinco tipos patrulham a vila simultaneamente. A Vila dos Sinos tem câmera em terceira pessoa, cenário e Guerreiro modelados em 3D. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. A exploração é individual e offline.
 
 ## Jogar
 
 No Android ARM64, instale o APK de desenvolvimento em um aparelho de teste e abra A Ponte dos Nomes. No computador, importe project.godot na Godot 4.7.2 e pressione F5.
 
-- Toque em Avançar ou pressione Espaço para sair do abrigo.
+- Caminhe até cruzar a linha verde. No abrigo você recupera a vida e pode trocar de perfil, espada ou traje.
 - Arraste o direcional ou use WASD. Segure Atacar ou Espaço para encadear três golpes.
-- Arraste em uma área livre ou use Q e E para girar. A câmera volta a acompanhar o inimigo depois de 2,5 segundos ou ao atacar.
+- Arraste em uma área livre ou use Q e E para girar. A câmera mantém o ângulo escolhido durante a luta.
 - O círculo vermelho indica o próximo ataque. Use Esquiva ou Shift para escapar.
 - Use 1 a 4 para ativar habilidades. No abrigo, 1 alterna perfis, 2 troca a espada e 3 troca o traje. Veja [progressão e salvamento](Docs/warrior.md).
-- Solte o ataque e pressione novamente para avançar depois da vitória.
+- Ataques básicos acertam o adversário mais próximo ao alcance. Corte atinge um arco frontal e Ruptura atinge o grupo ao redor. Afastar-se ou voltar ao abrigo interrompe a perseguição. Em caso de derrota, você retorna em dois segundos.
 
 O formato local da Godot começa com perfis novos. Não há importação de arquivos SaveGame da Unreal.
 

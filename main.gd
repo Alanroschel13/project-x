@@ -14,21 +14,20 @@ var fingers := {}
 var walking := Vector2.ZERO
 var attacking := false
 var evading := false
-var pressed := false
+
 
 func _ready() -> void:
 	game.load_slot(1)
 	add_child(view)
-	view.sync(game,0,false,false)
+	view.sync(game,0,false)
 	Engine.max_fps=60
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func button(p:Vector2) -> int:
 	if p.distance_to(PAD)<130: return 6
-	if not game.active():
-		if Rect2(1050,529,208,142).has_point(p): return 5
-		if Rect2(275,545,444,112).has_point(p): return int((p.x-275)/148)
-		return -1
+	if game.safe() and p.y<100:
+		for i in 3:
+			if Rect2(873+128*i,16,122,70).has_point(p): return 7+i
 	if p.distance_to(Vector2(1150,574))<94: return 5
 	if p.distance_to(Vector2(1008,632))<66: return 4
 	for i in 4:
@@ -40,7 +39,8 @@ func _input(event:InputEvent) -> void:
 		if event.pressed:
 			var id:=button(event.position)
 			fingers[event.index]=[id,event.position]
-			if id in [0,1,2,3]: game.action(id)
+			if id>=7: game.equipment(id-7)
+			elif id in [0,1,2,3]: game.action(id)
 		else:
 			fingers.erase(event.index)
 	if event is InputEventScreenDrag and fingers.has(event.index):
@@ -49,7 +49,8 @@ func _input(event:InputEvent) -> void:
 			view.orbit(event.relative.x*.005)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode>=KEY_1 and event.keycode<=KEY_4:
-			game.action(event.keycode-KEY_1)
+			if game.safe(): game.equipment(event.keycode-KEY_1)
+			else: game.action(event.keycode-KEY_1)
 
 func _notification(what:int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -64,20 +65,16 @@ func _physics_process(dt:float) -> void:
 			6: walking=((touch[1]-PAD)/80.0).limit_length()
 			5: attacking=true
 			4: evading=true
-	if game.active():
-		if Input.is_key_pressed(KEY_Q): view.orbit(-dt*2)
-		if Input.is_key_pressed(KEY_E): view.orbit(dt*2)
-		game.tick(dt,walking.rotated(view.yaw),attacking,evading)
-	elif attacking and not pressed:
-		game.advance()
-	pressed=attacking
-	if game.dirty and not game.active() and not game.blocked:
+	if Input.is_key_pressed(KEY_Q): view.orbit(-dt*2)
+	if Input.is_key_pressed(KEY_E): view.orbit(dt*2)
+	game.tick(dt,walking.rotated(view.yaw),attacking,evading)
+	if game.dirty and not game.blocked:
 		if not has_meta("save_failed"):
 			game.save()
 			if game.dirty: set_meta("save_failed",true)
 	elif not game.dirty and has_meta("save_failed"):
 		remove_meta("save_failed")
-	view.sync(game,dt,walking.length()>.1,attacking)
+	view.sync(game,dt,walking.length()>.1)
 	queue_redraw()
 
 func panel(r:Rect2,c:Color,border:=Color.TRANSPARENT,radius:=18) -> void:
@@ -119,14 +116,29 @@ func _draw() -> void:
 	draw_rect(Rect2(112,72,218,5),Color("384653"))
 	draw_rect(Rect2(112,72,2.18*game.rage,5),GOLD)
 	panel(Rect2(504,13,272,40),Color("0c1728cf"),rim,18)
-	label(504,40,272,"Vila dos Sinos   ·   %d/5"%game.wave if game.wave else "Vila dos Sinos",18,GOLD)
-	panel(Rect2(916,18,344,65),Color("0b1726dc"),rim,14)
-	if game.wave:
-		label(916,48,344,game.NAMES[game.wave]+("  II" if game.wave==5 and game.foe<=75 else ""),20)
-		draw_rect(Rect2(940,60,296,8),Color("384653"))
-		draw_rect(Rect2(940,60,296.0*game.foe/game.HP[game.wave],8),RED)
-	else:
-		label(916,57,344,"Perfil %d   ·   %d PV"%[game.slot,game.hp])
+	label(504,40,272,"Abrigo  ·  Zona segura" if game.safe() else "Vila dos Sinos",18,GOLD)
+	if game.safe():
+		for i in 3:
+			var x:=873+128*i
+			panel(Rect2(x,16,122,70),Color("0b1726dc"),rim,14)
+			label(x,58,122,["Perfil","Espada","Traje"][i]+" "+str([game.slot,game.blade+1,game.coat+1][i]),18)
+	if game.blocked or game.dirty:
+		label(320,140,640,"Confira o perfil de salvamento",21,RED)
+	elif game.notice>0 or game.safe():
+		panel(Rect2(407,645,466,46),Color("0b1726dd"))
+		label(407,675,466,game.message if game.notice>0 else "Atravesse a linha verde para explorar",19,GOLD)
+	for i in view.labels.size():
+		var tag=view.labels[i]
+		if not view.actors[i].visible or not tag.get_meta("show",false) or view.cam.is_position_behind(tag.position): continue
+		var pos:Vector2=view.cam.unproject_position(tag.position)
+		var m=game.mobs[i]
+		var size:=16 if game.hero.distance_to(m.pos)>650 else 18
+		var font:=ThemeDB.fallback_font
+		var start:=pos-Vector2(font.get_string_size(tag.text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*.5,0)
+		draw_string_outline(font,start,tag.text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,5,INK)
+		draw_string(font,start,tag.text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,tag.modulate)
+		draw_rect(Rect2(pos+Vector2(-38,15),Vector2(76,6)),INK)
+		draw_rect(Rect2(pos+Vector2(-37,16),Vector2(74.0*m.life/game.HP[m.kind],4)),RED)
 	if game.active():
 		draw_circle(PAD,84,Color("0d1621ab"))
 		draw_arc(PAD,84,0,TAU,60,MINT,3)
@@ -137,28 +149,6 @@ func _draw() -> void:
 		for i in 4:
 			var ready:bool=game.cooldown[i]<=0 and game.rage>=game.COST[i]
 			orb(ORBS[i],51,SKILLS[i] if game.cooldown[i]<=0 else "%.1f s"%game.cooldown[i],GOLD if ready else Color("a4afbc"))
-	else:
-		var title:="Silencie o Sineiro"
-		var sub:="Cada badalada apaga um nome. O próximo é o seu."
-		if game.wave:
-			title="Caminho livre" if game.wave<5 else "O sino se cala"
-			sub="+%d XP   ·   Avance para recuperar até 20 PV"%game.XP[game.wave]
-			if game.wave==5: sub="+90 XP   ·   Uma voz sob a ponte chama seu nome."
-			if game.hp<=0:
-				title="Derrota"
-				sub="Volte ao abrigo para recuperar suas forças."
-		panel(Rect2(241,218,798,186),Color("101f2bf2"),GOLD)
-		label(241,298,798,title,41,GOLD)
-		label(241,356,798,sub)
-		if not game.wave:
-			for i in 3:
-				var x:=275+148*i
-				panel(Rect2(x,545,138,112),INK,MINT)
-				label(x,592,138,["Perfil","Espada","Traje"][i])
-				label(x,628,138,str([game.slot,game.blade+1,game.coat+1][i]),21,GOLD)
-	if game.active(): return
-	panel(Rect2(1050,529,208,142),GOLD)
-	var text:="Atacar" if game.active() else ("Voltar" if game.wave==5 or game.hp==0 else "Avançar")
-	label(1050,610,208,text,29,INK)
-	if game.dirty or game.blocked:
-		label(0,698,1280,"Falha ao salvar. Tente de novo em Perfil." if game.dirty else "Perfil ilegível. Selecione outro.",21,RED)
+	elif game.hp<=0:
+		panel(Rect2(402,298,476,84),INK,GOLD)
+		label(402,349,476,"Voltando ao abrigo…",30,GOLD)

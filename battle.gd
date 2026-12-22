@@ -8,14 +8,10 @@ const NAMES := ["Abrigo","Caranguejo de Bronze","Lanceiro Oco","Mariposa de Sal"
 var xp := 0
 var blade := 0
 var coat := 0
-var wave := 0
 var hp := 100
-var foe := 0
 var rage := 30
-var hero := Vector2(715,605)
-var enemy := Vector2(938,228)
+var hero := Vector2(832,1950)
 var facing := Vector2.UP
-var strike := 2.0
 var dodge := 0.0
 var guard := 0.0
 var delay := 0.0
@@ -39,7 +35,7 @@ func path() -> String:
 	return folder + str(slot) + ".cfg"
 
 func load_slot(n:int) -> void:
-	if dirty or wave != 0 or n < 1 or n > 3:
+	if dirty or not safe() or n < 1 or n > 3:
 		return
 	slot = n
 	blocked = true
@@ -75,96 +71,184 @@ func save() -> void:
 	if file.save(tmp)==OK:
 		dirty=DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(path()))!=OK
 
+const START:=Vector2(832,1950)
+const BORDER:=1630.0
+class Mob:
+	var kind:int
+	var home:Vector2
+	var pos:Vector2
+	var life:int
+	var chasing:=false
+	var returning:=false
+	var wind:=0.0
+	var rest:=0.0
+	var respawn:=0.0
+	var flash:=0.0
+	func _init(k:int,p:Vector2):
+		kind=k
+		home=p
+		pos=p
+		life=HP[k]
+	func reset():
+		life=HP[kind]
+		pos=home
+		chasing=false
+		returning=false
+		wind=0
+		rest=0
+		flash=0
+		respawn=0
+
+var mobs:Array[Mob]=[]
+var clock:=0.0
+var revive:=0.0
+var message:=""
+var notice:=0.0
+
+func _init():
+	for row in [[1,655,1050],[2,978,948],[3,1200,342],[1,490,55],[4,810,-513],[5,832,-1260]]:
+		mobs.append(Mob.new(row[0],Vector2(row[1],row[2])))
+
+func safe() -> bool:
+	return hero.y>=BORDER
+
 func active() -> bool:
-	return wave>0 and hp>0 and foe>0
+	return hp>0 and not blocked
 
-func advance() -> void:
-	if active() or blocked:
-		return
-	if hp==0 or wave==5:
-		wave=0
+func nearest(radius:float) -> Mob:
+	var best:Mob
+	for m in mobs:
+		var d:=hero.distance_to(m.pos)
+		if m.life>0 and d<=radius:
+			radius=d
+			best=m
+	return best
+
+func hit(m:Mob,amount:int):
+	m.life=maxi(0,m.life-amount-power())
+	m.flash=.14
+	m.chasing=true
+	m.returning=false
+	if not m.life:
+		m.wind=0
+		m.chasing=false
+		m.respawn=45 if m.kind==5 else 25
+		xp=mini(900,xp+XP[m.kind])
+		dirty=true
+		message="%s   +%d XP"%[NAMES[m.kind],XP[m.kind]]
+		notice=1.7
+
+func equipment(i:int):
+	if not safe() or hp<=0: return
+	if i==0:
+		if dirty: save()
+		else:
+			load_slot(slot%3+1)
+			for m in mobs: m.reset()
+			rage=30
+			cooldown=[0.,0.,0.,0.]
+			guard=0
+			delay=0
+			dodge=0
+			notice=0
+	elif not blocked:
+		if i==1: blade=(blade+1)%mini(rank(),3)
+		if i==2: coat=(coat+1)%mini(rank(),3)
 		hp=max_hp()
-		foe=0
-		return
-	wave+=1
-	hp=mini(max_hp(),hp+20)
-	foe=HP[wave]
-	hero=Vector2(715,605)
-	enemy=[Vector2.ZERO,Vector2(938,228),Vector2(530,330),Vector2(1070,420),Vector2(765,315),Vector2(858,320)][wave]
-	facing=hero.direction_to(enemy)
-	rage=30
-	strike=2
-	delay=0
-	guard=0
-	dodge=0
-	combo=0
-	cooldown=[0.,0.,0.,0.]
-
-func damage(amount:int) -> void:
-	foe=maxi(0,foe-amount-power())
-	if foe==0:
-		xp=mini(900,xp+XP[wave])
 		dirty=true
 
-func action(i:int) -> void:
-	if i<0 or i>3:
-		return
-	if wave==0:
-		if i==0:
-			if dirty: save()
-			else: load_slot(slot%3+1)
-		elif not blocked and i<=2:
-			if i==1: blade=(blade+1)%mini(rank(),3)
-			if i==2: coat=(coat+1)%mini(rank(),3)
-			hp=max_hp()
-			dirty=true
-		return
-	if not active() or cooldown[i]>0 or rage<COST[i] or dodge>0.9:
-		return
-	var dist := hero.distance_to(enemy)
-	if (i==0 and dist>280) or (i==3 and dist>200) or (i==2 and hp==max_hp()):
-		return
-	if i==0 or i==3: facing=hero.direction_to(enemy)
+func action(i:int):
+	if not active() or safe() or i<0 or i>3: return
+	if cooldown[i]>0 or rage<COST[i] or dodge>.9: return
+	var target:=nearest(280 if i==0 else 200)
+	if (i==0 or i==3) and not target: return
+	if i==2 and hp==max_hp(): return
 	rage-=COST[i]
 	cooldown[i]=CD[i]
 	match i:
-		0: damage(24)
+		0,3:
+			facing=hero.direction_to(target.pos)
+			delay=.32
+			for m in mobs:
+				if m.life<=0: continue
+				var offset:=m.pos-hero
+				if i==3 and offset.length()<=200: hit(m,55)
+				elif i==0 and offset.length()<=280 and facing.dot(offset.normalized())>=0: hit(m,24)
 		1: guard=1.5
 		2: hp=mini(max_hp(),hp+30)
-		3: damage(55)
 
-func floor_point(p:Vector2) -> Vector2:
-	var y:=clampf(p.y,210,738)
-	var inset:=maxf(0,300-y)*0.85+maxf(0,y-640)*1.15
-	return Vector2(clampf(p.x,365+inset,1299-inset),y)
+func update_mob(m:Mob,dt:float):
+	m.flash-=dt
+	if m.life==0:
+		m.respawn-=dt
+		if m.respawn<=0 and hero.distance_to(m.home)>500: m.reset()
+		return
+	var dist:=m.pos.distance_to(hero)
+	if m.chasing and (safe() or dist>720 or hero.distance_to(m.home)>890):
+		m.chasing=false
+		m.returning=true
+		m.wind=0
+	if m.returning:
+		m.pos=m.pos.move_toward(m.home,dt*330)
+		if m.pos==m.home: m.reset()
+		return
+	if not m.chasing:
+		if not safe() and dist<435:
+			m.chasing=true
+		else:
+			var t:=clock*.67+m.kind
+			m.pos=m.pos.move_toward(m.home+Vector2(cos(t)*89,sin(t)*62),dt*65)
+			return
+	var furious:=m.kind==5 and m.life<=75
+	m.rest-=dt
+	if m.wind>0:
+		m.wind-=dt
+		if m.wind<=0:
+			if dist<=152 and dodge<=.9 and guard<=0:
+				hp=maxi(0,hp-(35 if furious else (28 if m.kind==4 else 20)))
+			m.rest=.6 if furious else 1.25
+	elif dist>111:
+		m.pos=m.pos.move_toward(hero,dt*(240 if furious else (264 if m.kind==3 else 152)))
+		for other in mobs:
+			if other!=m and other.life>0 and m.pos.distance_to(other.pos)<88:
+				m.pos+=other.pos.direction_to(m.pos)*dt*95
+	elif m.rest<=0:
+		m.wind=.55
 
-func tick(dt:float,axis:Vector2,attack:bool,evade:bool) -> void:
-	if not active(): return
+func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
+	if blocked: return
+	if hp==0:
+		revive-=dt
+		if revive<=0:
+			hero=START
+			hp=max_hp()
+			rage=30
+			facing=Vector2.UP
+			for m in mobs:
+				if m.life>0: m.reset()
+		return
+	clock+=dt
+	notice-=dt
 	delay-=dt
-	dodge-=dt
-	strike-=dt
 	guard-=dt
+	dodge-=dt
 	for i in 4: cooldown[i]=maxf(0,cooldown[i]-dt)
 	if evade and dodge<=0: dodge=1.2
-	var rolling := dodge>0.9
-	if axis.length()>0.1: facing=axis.normalized()
-	hero=floor_point(hero+axis.limit_length()*dt*(768 if rolling else 368))
-	if hero.distance_to(enemy)<60:
-		var away:=enemy.direction_to(hero)
-		hero=floor_point(enemy+60*(away if away!=Vector2.ZERO else Vector2.DOWN))
-	if delay < -0.6: combo=0
-	if attack and not rolling and delay<=0:
-		facing=hero.direction_to(enemy)
+	var rolling:=dodge>.9
+	if axis.length()>.12 and (delay<.1 or rolling): facing=axis.normalized()
+	hero=(hero+axis.limit_length()*dt*(768 if rolling else 368)).clamp(Vector2(318,-1490),Vector2(1346,2410))
+	if safe(): hp=max_hp()
+	if delay<-.6: combo=0
+	if attack and not safe() and not rolling and delay<=0:
 		combo=combo%3+1
-		delay=0.48 if combo==3 else 0.25
-		if hero.distance_to(enemy)<=176:
-			damage(26 if combo==3 else 12)
+		delay=.48 if combo==3 else .25
+		var target:=nearest(176)
+		if target:
+			facing=hero.direction_to(target.pos)
+			hit(target,26 if combo==3 else 12)
 			rage=mini(100,rage+10)
-	if foe==0: return
-	var furious := wave==5 and foe<=75
-	if strike>0.55 and hero.distance_to(enemy)>96:
-		enemy=enemy.move_toward(hero,dt*(240 if furious else (264 if wave==3 else 152)))
-	if strike<=0:
-		if not rolling and guard<=0 and hero.distance_to(enemy)<=152:
-			hp=maxi(0,hp-(35 if furious else (28 if wave==4 else 20)))
-		strike=1.15 if furious else 1.8
+	for m in mobs:
+		update_mob(m,dt)
+		if hp==0:
+			revive=2.0
+			break

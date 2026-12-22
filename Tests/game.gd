@@ -1,34 +1,49 @@
 extends SceneTree
-
 const Battle=preload("res://battle.gd")
 
 func _initialize():
 	var b=Battle.new()
-	var arena=Battle.new()
-	arena.advance()
-	arena.enemy=Vector2(832,460)
-	arena.hero=arena.enemy+Vector2(195,0)
-	arena.strike=0.55
-	for i in 240:
-		var goal=Vector2(832,460)+Vector2.RIGHT.rotated(TAU*(i+1)/240.0)*195
-		arena.tick(1./60.,(goal-arena.hero)*60/368,false,false)
-		assert(arena.hero.distance_to(goal)<1.0)
-	assert(arena.hp==100)
 	b.folder="user://test_%d_"%Time.get_ticks_usec()
 	b.load_slot(1)
-	for n in range(1,6):
-		b.advance()
-		assert(b.wave==n)
-		for frame in 1200:
-			b.tick(1./60.,b.hero.direction_to(b.enemy) if b.hero.distance_to(b.enemy)>130 else Vector2.ZERO,true,false)
-		assert(b.foe==0 and b.hp>0)
-		b.save()
-		assert(not b.dirty)
-	assert(b.xp==200 and b.rank()==3)
-	b.advance()
+	for frame in 600: b.tick(1./60.,Vector2.ZERO,false,false)
+	assert(b.safe() and b.hp==100 and b.mobs.size()==6)
+	for frame in 135: b.tick(1./60.,Vector2.UP,false,false)
+	assert(b.mobs[0].chasing and b.mobs[1].chasing)
+	for frame in 140: b.tick(1./60.,Vector2.DOWN,false,false)
+	assert(b.safe() and not b.mobs[0].chasing and not b.mobs[1].chasing)
+	b.hero=Vector2(820,1100)
 	for i in 2:
-		b.action(1)
-		b.action(2)
+		b.mobs[i].pos=b.hero+Vector2(100 if i else -100,0)
+		b.mobs[i].returning=false
+		b.mobs[i].wind=.01
+	b.tick(.02,Vector2.ZERO,false,false)
+	assert(b.hp==60)
+	b.rage=100
+	b.action(3)
+	assert(b.xp==45 and b.mobs[0].life==0 and b.mobs[1].life==0)
+	var old=b.hero
+	b.tick(.05,Vector2.RIGHT,true,false)
+	assert(b.hero.x>old.x and b.xp==45)
+	b.hero=b.START
+	for i in 1600: b.tick(1./60.,Vector2.ZERO,false,false)
+	assert(b.mobs[0].life==35 and b.xp==45)
+	b.hero=b.mobs[5].home
+	for frame in 1200:
+		b.tick(1./60.,Vector2.ZERO,false,false)
+		if b.safe(): break
+	assert(b.safe() and b.hp==100 and b.xp==45)
+	b.hero=b.mobs[5].home+Vector2.DOWN*100
+	b.rage=100
+	b.hp=60
+	for i in 4:
+		b.action(i)
+		assert(b.cooldown[i]>0)
+	assert(b.mobs[5].life==71 and b.hp==90 and b.guard>0)
+	b.hero=b.START
+	b.xp=200
+	for i in 2:
+		b.equipment(1)
+		b.equipment(2)
 	b.save()
 	var other=Battle.new()
 	other.folder=b.folder
@@ -37,26 +52,11 @@ func _initialize():
 	for i in [2,3]:
 		other.load_slot(i)
 		assert(other.hp==100 and other.xp==0)
-	other.advance()
-	for i in 1500: other.tick(1./60.,Vector2.ZERO,false,false)
-	assert(other.hp==0)
-	b.advance()
-	b.enemy=b.hero
-	b.foe=150
-	b.hp=95
-	b.rage=100
-	for i in 4:
-		b.action(i)
-		assert(b.cooldown[i]>0)
-	assert(b.rage==0 and b.hp==125 and b.foe==55 and b.guard>0)
 	var file=FileAccess.open(b.path(),FileAccess.WRITE)
 	file.store_string("[hero]\nversion=8\n")
 	file.close()
-	other.advance()
 	other.load_slot(1)
 	assert(other.blocked)
-	other.advance()
-	assert(other.wave==0)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.path()))
-	print("PASS: cinco encontros, XP, equipamento, perfis, derrota, habilidades, formato inválido")
+	print("PASS: exploração, grupo, fuga, dano simultâneo, área, XP, retorno, perfis")
 	quit()
