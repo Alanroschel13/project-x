@@ -1,8 +1,12 @@
 extends Node3D
 
+var town:=preload("res://village.gd").new()
+var hall:=preload("res://hall.gd").new()
+var line:=MeshInstance3D.new()
 var actors:Array[Node3D]=[]
 var warnings:Array[MeshInstance3D]=[]
 var labels:Array[Label3D]=[]
+var bolt:=MeshInstance3D.new()
 var cam:=Camera3D.new()
 var hero:=preload("res://warrior.gd").new()
 var shield:=MeshInstance3D.new()
@@ -22,13 +26,20 @@ func ring(obj:MeshInstance3D,r:float,col:Color):
 	add_child(obj)
 
 func _ready():
-	add_child(preload("res://village.gd").new())
+	add_child(town)
+	add_child(hall)
 	add_child(hero)
 	add_child(cam)
+	bolt.mesh=BoxMesh.new()
+	var glow:=StandardMaterial3D.new()
+	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color=Color("ffe68f")
+	bolt.material_override=glow
+	bolt.visible=false
+	add_child(bolt)
 	cam.fov=61
 	cam.current=true
 	ring(shield,.75,Color("52fced"))
-	var line:=MeshInstance3D.new()
 	var strip:=BoxMesh.new()
 	strip.size=Vector3(10.6,.02,.07)
 	var paint:=StandardMaterial3D.new()
@@ -73,7 +84,16 @@ func point(p:Vector2) -> Vector3:
 	return Vector3((p.x-832)/100.,0,(p.y-460)/100.)
 
 func sync(b,dt:float,moving:bool):
+	show_hall(false)
+	cam.fov=61
 	var h:=point(b.hero)
+	bolt.visible=b.shot>0
+	if bolt.visible:
+		var start:=h+Vector3.UP*1.25
+		var finish:=point(b.shot_end)+Vector3.UP*.7
+		bolt.position=start.lerp(finish,1.-b.shot/.18)
+		bolt.scale=Vector3(.035,.035,.64) if b.job==2 else Vector3(.17,.17,.26)
+		bolt.look_at(finish)
 	var forward:=Vector3(sin(yaw),0,-cos(yaw))
 	hero.position=h
 	hero.visible=b.hp>0
@@ -111,3 +131,33 @@ func sync(b,dt:float,moving:bool):
 		else:
 			obj.position=e+Vector3.UP*[0.,0.,.68,.96+.13*sin(b.clock*4),.88,1.43][n]
 			obj.modulate=Color("ff9477") if angry or m.flash>0 else Color.WHITE
+
+func choose(index:int):
+	if hero.job==index: return
+	remove_child(hero)
+	hero.queue_free()
+	hero=preload("res://warrior.gd").new()
+	hero.job=index
+	add_child(hero)
+
+func preview(angle:float,dt:float):
+	show_hall(true)
+	for list in [actors,warnings]:
+		for obj in list: obj.visible=false
+	shield.visible=false
+	bolt.visible=false
+	hero.visible=true
+	hero.position=Vector3(0,0,10)
+	hero.rotation.y=angle
+	hero.pose(dt,false,0,false)
+	if hero.job in [0,1,3]: hero.blade.rotation=Vector3(-.88,.12,-.55)
+	cam.fov=38
+	cam.position=Vector3(1.48,1.58,15.35)
+	cam.look_at(Vector3(1.48,.96,10))
+
+func show_hall(open:bool):
+	if hall.visible==open and line.visible!=open: return
+	hall.visible=open
+	line.visible=not open
+	for child in town.get_children():
+		if child is GeometryInstance3D: child.visible=not open

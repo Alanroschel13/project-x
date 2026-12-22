@@ -7,6 +7,7 @@ func run():
 	node.game.folder="user://touch_test_%d_"%Time.get_ticks_usec()
 	root.add_child(node)
 	node.set_physics_process(false)
+	node.enter()
 	var touch=InputEventScreenTouch.new()
 	touch.pressed=true
 	touch.position=Vector2(145,490)

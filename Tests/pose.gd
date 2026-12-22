@@ -6,6 +6,7 @@ func _initialize():
 func check():
 	var hero=preload("res://warrior.gd").new()
 	root.add_child(hero)
+	var original_scale:Vector3=hero.scale
 	for fps in [30,60,120]:
 		var dt:float=1.0/fps
 		for i in fps:
@@ -14,7 +15,7 @@ func check():
 			assert(hero.blade.global_transform.is_finite())
 		for i in int(fps*.3):
 			hero.pose(dt,true,0,true)
-		assert(hero.scale.is_equal_approx(Vector3.ONE))
+		assert(hero.scale.is_equal_approx(original_scale))
 		assert(hero.body.rotation.x<-.4)
 		for i in fps:
 			hero.pose(dt,false,maxf(0,.48-i*dt),false)

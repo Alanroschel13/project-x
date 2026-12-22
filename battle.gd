@@ -1,5 +1,9 @@
 extends RefCounted
 
+const Classes=preload("res://classes.gd")
+var job:=1
+var shot:=0.0
+var shot_end:=Vector2.ZERO
 const HP := [0,35,50,40,85,150]
 const XP := [0,20,25,25,40,90]
 const COST := [15,20,25,40]
@@ -26,13 +30,13 @@ func rank() -> int:
 	return 1 + floori(xp / 100.0)
 
 func max_hp() -> int:
-	return 100 + 5*(rank()-1) + coat*10
+	return Classes.HEALTH[job] + 5*(rank()-1) + coat*10
 
 func power() -> int:
 	return rank()-1 + blade*3
 
 func path() -> String:
-	return folder + str(slot) + ".cfg"
+	return folder + ("" if job==1 else "class%d_"%job) + str(slot) + ".cfg"
 
 func load_slot(n:int) -> void:
 	if dirty or not safe() or n < 1 or n > 3:
@@ -160,7 +164,7 @@ func equipment(i:int):
 func action(i:int):
 	if not active() or safe() or i<0 or i>3: return
 	if cooldown[i]>0 or rage<COST[i] or dodge>.9: return
-	var target:=nearest(280 if i==0 else 200)
+	var target:=nearest(maxi(280,Classes.RANGE[job]) if i==0 else 200)
 	if (i==0 or i==3) and not target: return
 	if i==2 and hp==max_hp(): return
 	rage-=COST[i]
@@ -173,7 +177,7 @@ func action(i:int):
 				if m.life<=0: continue
 				var offset:=m.pos-hero
 				if i==3 and offset.length()<=200: hit(m,55)
-				elif i==0 and offset.length()<=280 and facing.dot(offset.normalized())>=0: hit(m,24)
+				elif i==0 and offset.length()<=maxi(280,Classes.RANGE[job]) and facing.dot(offset.normalized())>=0: hit(m,24)
 		1: guard=1.5
 		2: hp=mini(max_hp(),hp+30)
 
@@ -227,6 +231,7 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 			for m in mobs:
 				if m.life>0: m.reset()
 		return
+	shot-=dt
 	clock+=dt
 	notice-=dt
 	delay-=dt
@@ -236,16 +241,23 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 	if evade and dodge<=0: dodge=1.2
 	var rolling:=dodge>.9
 	if axis.length()>.12 and (delay<.1 or rolling): facing=axis.normalized()
-	hero=(hero+axis.limit_length()*dt*(768 if rolling else 368)).clamp(Vector2(318,-1490),Vector2(1346,2410))
+	hero=(hero+axis.limit_length()*dt*(768 if rolling else Classes.SPEED[job])).clamp(Vector2(318,-1490),Vector2(1346,2410))
 	if safe(): hp=max_hp()
 	if delay<-.6: combo=0
 	if attack and not safe() and not rolling and delay<=0:
 		combo=combo%3+1
-		delay=.48 if combo==3 else .25
-		var target:=nearest(176)
+		delay=Classes.RECOVERY[job]*(1.92 if combo==3 and job==1 else 1.0)
+		var target:=nearest(Classes.RANGE[job])
 		if target:
 			facing=hero.direction_to(target.pos)
-			hit(target,26 if combo==3 else 12)
+			if job in [2,4]:
+				shot=.18
+				shot_end=target.pos
+			if job==4:
+				for victim in mobs:
+					if victim!=target and victim.life>0 and victim.pos.distance_to(target.pos)<170:
+						hit(victim,12)
+			hit(target,26 if combo==3 and job==1 else Classes.DAMAGE[job])
 			rage=mini(100,rage+10)
 	for m in mobs:
 		update_mob(m,dt)

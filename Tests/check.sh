@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 godot --headless --editor --import
-for suite in game touch pose; do
+for suite in game touch pose classes; do
     output=$(godot --headless --script "Tests/$suite.gd" --quit-after 5 2>&1)
     printf '%s\n' "$output"
     echo "$output" | grep -q '^PASS:'

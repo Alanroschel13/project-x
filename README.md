@@ -1,16 +1,17 @@
-# A Ponte dos Nomes · 0.9.1
+# A Ponte dos Nomes · 0.10.0
 
-Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. Seis monstros de cinco tipos patrulham a vila simultaneamente. A Vila dos Sinos tem câmera em terceira pessoa, cenário e Guerreiro modelados em 3D. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. A exploração é individual e offline.
+Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. Seis monstros de cinco tipos patrulham a vila simultaneamente. A Vila dos Sinos tem câmera em terceira pessoa, cenário e cinco personagens modelados em 3D. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. A exploração é individual e offline.
 
 ## Jogar
 
 No Android ARM64, instale o APK de desenvolvimento em um aparelho de teste e abra A Ponte dos Nomes. No computador, importe project.godot na Godot 4.7.2 e pressione F5.
 
-- Caminhe até cruzar a linha verde. No abrigo você recupera a vida e pode trocar de perfil, espada ou traje.
-- Arraste o direcional ou use WASD. Segure Atacar ou Espaço para encadear três golpes.
+- Escolha uma classe por toque ou com as teclas 1 a 5. Arraste sobre o personagem ou use Q e E para girar. Confirme em Entrar na vila ou com Enter. No abrigo, toque em Classe ou pressione C para trocar.
+- Caminhe até cruzar a linha verde. No abrigo você recupera a vida e pode trocar de perfil, arma ou traje.
+- Arraste o direcional ou use WASD. Segure Atacar ou Espaço para atacar continuamente.
 - Arraste em uma área livre ou use Q e E para girar. A câmera mantém o ângulo escolhido durante a luta.
 - O círculo vermelho indica o próximo ataque. Use Esquiva ou Shift para escapar.
-- Use 1 a 4 para ativar habilidades. No abrigo, 1 alterna perfis, 2 troca a espada e 3 troca o traje. Veja [progressão e salvamento](Docs/warrior.md).
+- Use 1 a 4 para ativar habilidades. No abrigo, 1 alterna perfis, 2 troca a arma e 3 troca o traje. Veja [progressão e salvamento](Docs/warrior.md).
 - Ataques básicos acertam o adversário mais próximo ao alcance. Corte atinge um arco frontal e Ruptura atinge o grupo ao redor. Afastar-se ou voltar ao abrigo interrompe a perseguição. Em caso de derrota, você retorna em dois segundos.
 
 O formato local da Godot começa com perfis novos. Não há importação de arquivos SaveGame da Unreal.
@@ -30,3 +31,15 @@ O APK usa chave de depuração e identificador provisório. Não serve para publ
 Para testar no navegador, execute `mkdir -p ../web`, depois `godot --headless --export-release Web ../web/index.html` e sirva a pasta web por HTTP.
 
 A branch unreal-0.4 preserva o projeto original. Legacy contém a referência histórica, ignorada pelo editor Godot. Os conceitos de arte ficam em SourceArt e as texturas de jogo em Content/StageArt.
+
+## Classes experimentais
+
+| Classe | PV iniciais | Alcance básico | Característica |
+|---|---:|---:|---|
+| Tank | 145 | 1,76 m | Maior reserva de vida |
+| Guerreiro | 100 | 1,76 m | Terceiro golpe reforçado |
+| Arqueiro | 85 | 7,1 m | Maior alcance |
+| Assassino | 90 | 1,51 m | Maior velocidade de movimento e ataque |
+| Mago | 80 | 5,65 m | Dano adicional em inimigos até 1,7 m do alvo |
+
+Cada classe mantém três perfis locais. O Guerreiro conserva o caminho de gravação anterior. As cinco classes ainda compartilham parte da armadura, da animação e das habilidades. Os ataques à distância acertam imediatamente e o projétil sinaliza o alvo visualmente. Não há servidores ou interação com outros jogadores.

@@ -1,10 +1,12 @@
 extends Node3D
 
 const Form=preload("res://forms.gd")
-const SKIN := Color("b36036")
-const DARK := Color("392b38")
-const TEAL := Color("1f7082")
-const GOLD := Color("ffb52e")
+const Classes=preload("res://classes.gd")
+var job:=1
+var SKIN := Color("b36036")
+var DARK := Color("392b38")
+var TEAL := Color("1f7082")
+var GOLD := Color("ffb52e")
 const BOOT := Color("723e2b")
 var legs:Array[Node3D]=[]
 var arms:Array[Node3D]=[]
@@ -40,13 +42,19 @@ func part(parent:Node3D,pos:Vector3,size:Vector3,col:Color,angle:=0.0,square:=fa
 	return limb
 
 func _ready():
+	SKIN=Classes.SKIN[job]
+	TEAL=Classes.COLOR[job]
+	DARK=Classes.HAIR[job]
+	GOLD=Classes.TRIM[job]
+	var width:float=[1.14,.96,.84,.88,.89][job]
+	scale=Vector3(width,1.06,width)
 	shape.radial_segments=12
 	shape.rings=6
 	add_child(body)
 	body.position.y=.91
 	body.add_child(head)
 	head.position.y=.76
-	head.scale=Vector3.ONE*.77
+	head.scale=Vector3.ONE*.67
 	# Tapered breastplate and waist.
 	Form.loft(body,[[0,-.104,0,.31,.19],[0,.1,0,.266,.186],[0,.39,0,.397,.234],[0,.54,0,.38,.19],[0,.64,0,.18,.15]],TEAL,16)
 	Form.loft(body,[[0,.025,0,.31,.213],[0,.138,0,.301,.207]],BOOT,16)
@@ -96,15 +104,17 @@ func _ready():
 		if s==1:
 			elbow.add_child(blade)
 			blade.position=Vector3(0,-.30,0)
-			part(blade,Vector3.ZERO,Vector3(.077,.56,.077),BOOT,0,true)
-			part(blade,Vector3(0,.198,0),Vector3(.52,.1,.14),GOLD,0,true)
-			Form.loft(blade,[[0,.22,0,.12,.04],[0,.34,0,.174,.062],[0,.39,0,.14,.05],[0,1.22,0,.143,.05],[0,1.535,0,.001,.001]],Color("ffd075"),4)
-			for side in [-1,1]:
-				Form.loft(blade,[[0,.24,.038*side,.012,.01],[0,.39,.043*side,.081,.019],[0,1.16,.043*side,.066,.019],[0,1.36,.023*side,.002,.002]],Color("ac5b25"),4)
-				part(blade,Vector3(0,.195,.082*side),Vector3(.135,.135,.045),TEAL,PI/4,true)
-				part(blade,Vector3(0,.195,.11*side),Vector3(.078,.078,.012),GOLD,PI/4,true)
+			if job in [0,1,3]:
+				part(blade,Vector3.ZERO,Vector3(.077,.56,.077),BOOT,0,true)
+				part(blade,Vector3(0,.198,0),Vector3(.52,.1,.14),GOLD,0,true)
+				Form.loft(blade,[[0,.22,0,.12,.04],[0,.34,0,.174,.062],[0,.39,0,.14,.05],[0,1.22,0,.143,.05],[0,1.535,0,.001,.001]],Color("ffd075"),4)
+				for side in [-1,1]:
+					Form.loft(blade,[[0,.24,.038*side,.012,.01],[0,.39,.043*side,.081,.019],[0,1.16,.043*side,.066,.019],[0,1.36,.023*side,.002,.002]],Color("ac5b25"),4)
+					part(blade,Vector3(0,.195,.082*side),Vector3(.135,.135,.045),TEAL,PI/4,true)
+					part(blade,Vector3(0,.195,.11*side),Vector3(.078,.078,.012),GOLD,PI/4,true)
 	part(body,Vector3(0,.587,0),Vector3(.708,.186,.548),GOLD,-.12)
 	part(body,Vector3(0,.637,0),Vector3(.65,.14,.498),Color("fc8b11"),.14)
+	build_kit()
 	body.add_child(cloth)
 	cloth.position=Vector3(-.115,.59,.248)
 	Form.loft(cloth,[[-1.07,-.28,.33,.002,.003],[-.87,-.13,.265,.098,.024],
@@ -141,9 +151,9 @@ func build_head():
 			[.066,2.13,z,.097,.094],[.21,2.28-.064*i,z+.02,.002,.002]],DARK.lightened(.032*i),8,0)
 	for s in [-1,1]:
 		part(head,Vector3(s*.135,-.02,-.282),Vector3(.151,.081,.065),Color("fff3de"))
-		part(head,Vector3(s*.125,-.019,-.309),Vector3(.088,.089,.044),DARK)
+		part(head,Vector3(s*.125,-.019,-.309),Vector3(.088,.089,.044),Color("241525"))
 		part(head,Vector3(s*.113,.006,-.329),Vector3.ONE*.017,Color.WHITE)
-		part(head,Vector3(s*.139,.036,-.31),Vector3(.19,.044,.037),DARK,s*.27)
+		part(head,Vector3(s*.139,.036,-.31),Vector3(.19,.044,.037),Color("392330"),s*.27)
 		part(head,Vector3(s*.315,-.066,0),Vector3(.113,.17,.114),SKIN)
 		part(head,Vector3(s*.326,-.162,0),Vector3(.074,.112,.079),GOLD)
 	part(head,Vector3(0,-.138,-.277),Vector3(.115,.018,.039),DARK)
@@ -172,6 +182,10 @@ func pose(dt:float,walking:bool,attack:float,rolling:bool):
 	elbows[0].rotation.x=.43+.6*gait
 	elbows[1].rotation.x=.54+.23*gait
 	blade.rotation=Vector3(-1.42-.54*cut,.19,-.99+.45*cut)
+	if job in [2,4]:
+		blade.rotation=Vector3(-.54+.25*cut,0,-.33)
+		arms[1].rotation.x=.08+.28*cut
+		elbows[1].rotation.x=.55
 	body.rotation=Vector3(-.085*gait-.53*crouch,-.12+.123*stride+cut*(progress-.48)*2.1,.039*stride)
 	body.position.y=.91+.006*sin(clock*3)-.028*lift
 	head.rotation.y=-body.rotation.y*.52
@@ -179,3 +193,49 @@ func pose(dt:float,walking:bool,attack:float,rolling:bool):
 	cloth.rotation.y=.35+.132*sin(clock*4)+.74*gait
 	cloth.rotation.z=.08+.082*sin(clock*5)-.26*gait
 	position.y=-.122*crouch-.064*stride*stride
+
+func build_kit():
+	var left:=joint(elbows[0],Vector3(0,-.30,0))
+	match job:
+		0:
+			blade.scale=Vector3.ONE*.71
+			left.rotation.x=-.51
+			for i in 3:
+				var size:=1.-.1*i
+				var plate:=joint(left,Vector3(-.06,.11,-.16-.045*i))
+				plate.scale=Vector3(size,size,1)
+				Form.loft(plate,[[0,-.62,0,.01,.02],[0,-.32,0,.36,.08],[0,.35,0,.43,.09],[0,.51,0,.02,.02]], [GOLD,BOOT,TEAL][i],8)
+			part(left,Vector3(-.06,.15,-.365),Vector3(.24,.24,.04),GOLD,PI/4,true)
+			for arm in arms: arm.scale=Vector3.ONE*1.12
+			part(head,Vector3(0,.52,.21),Vector3(.46,.36,.44),DARK)
+		2:
+			for s in [-1,1]:
+				var branch:=joint(blade,Vector3.ZERO)
+				branch.rotation.z=PI if s<0 else 0
+				Form.loft(branch,[[0,0,0,.043,.04],[.082,.39,0,.044,.044],[.147,.59,0,.037,.04],[-.06,.85,0,.031,.025],[-.04,.96,0,.004,.003]],GOLD)
+			part(blade,Vector3(-.049,0,0),Vector3(.012,1.9,.012),Color.WHITE,0,true)
+			blade.scale=Vector3.ONE*.87
+			var quiver:=joint(body,Vector3(-.04,.34,.27))
+			quiver.rotation.z=-.52
+			Form.loft(quiver,[[0,-.34,0,.088,.09],[0,.32,0,.13,.12]],BOOT)
+			for i in 4:
+				part(quiver,Vector3(i*.048-.07,.45,0),Vector3(.02,.44,.02),GOLD,0,true)
+				part(quiver,Vector3(i*.048-.07,.66,0),Vector3(.047,.16,.05),TEAL)
+			part(head,Vector3(0,.12,.47),Vector3(.34,.74,.33),DARK).rotation.x=-.62
+		3:
+			blade.scale=Vector3(.61,.49,.6)
+			var second:=blade.duplicate()
+			left.add_child(second)
+			second.position=Vector3.ZERO
+			second.rotation=Vector3(-1.4,0,1.04)
+			part(head,Vector3(0,-.143,-.14),Vector3(.647,.285,.437),Color("24182e"))
+			Form.loft(head,[[0,-.26,.17,.39,.3],[0,.14,.09,.515,.466],[0,.44,.07,.39,.35],[0,.72,.29,.004,.004]],TEAL)
+		4:
+			part(blade,Vector3(0,.14,0),Vector3(.064,1.87,.064),BOOT,0,true)
+			for s in [-1,1]:
+				part(blade,Vector3(.125*s,1.14,0),Vector3(.058,.39,.066),GOLD,-s*.48,true)
+			Form.loft(blade,[[0,1.13,0,.001,.001],[0,1.35,0,.132,.132],[0,1.62,0,.003,.003]],GOLD,6)
+			Form.loft(body,[[0,-.71,0,.46,.34],[0,-.62,0,.455,.33],[0,.045,0,.31,.222]],TEAL)
+			Form.loft(body,[[0,-.715,0,.465,.346],[0,-.67,0,.463,.343]],GOLD)
+			for s in [-1,1]:
+				part(head,Vector3(.333*s,-.23,.15),Vector3(.167,.93,.235),DARK)

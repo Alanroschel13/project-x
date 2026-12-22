@@ -9,6 +9,10 @@ const RED := Color("ff775b")
 const ORBS := [Vector2(870,634),Vector2(917,520),Vector2(1017,440),Vector2(1140,411)]
 const PAD := Vector2(145,584)
 const SKILLS := ["Corte","Guarda","Cura","Ruptura"]
+const Classes=preload("res://classes.gd")
+var selecting:=true
+var selection:=1
+var angle:=PI-.07
 var game := Battle.new()
 var fingers := {}
 var walking := Vector2.ZERO
@@ -19,7 +23,7 @@ var evading := false
 func _ready() -> void:
 	game.load_slot(1)
 	add_child(view)
-	view.sync(game,0,false)
+	view.preview(angle,0)
 	Engine.max_fps=60
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
@@ -35,6 +39,15 @@ func button(p:Vector2) -> int:
 	return -1
 
 func _input(event:InputEvent) -> void:
+	if selecting:
+		select_input(event)
+		return
+	if game.safe() and ((event is InputEventKey and event.pressed and event.keycode==KEY_C) or (event is InputEventScreenTouch and event.pressed and Rect2(10,8,340,90).has_point(event.position))):
+		if not game.dirty:
+			fingers.clear()
+			selection=game.job
+			selecting=true
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			var id:=button(event.position)
@@ -57,6 +70,10 @@ func _notification(what:int) -> void:
 		fingers.clear()
 
 func _physics_process(dt:float) -> void:
+	if selecting:
+		view.preview(angle,dt)
+		queue_redraw()
+		return
 	walking=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	attacking=Input.is_key_pressed(KEY_SPACE)
 	evading=Input.is_key_pressed(KEY_SHIFT)
@@ -104,12 +121,15 @@ func orb(p:Vector2,r:float,title:String,accent:Color) -> void:
 		label(p.x-r,p.y+6,r*2,title,18,accent)
 
 func _draw() -> void:
+	if selecting:
+		draw_select()
+		return
 	var rim:=Color("c4a06c")
 	panel(Rect2(20,18,332,72),Color("0b1726dc"),rim,14)
 	draw_circle(Vector2(62,54),42,INK,true,-1,true)
 	draw_arc(Vector2(62,54),41,0,TAU,72,GOLD,2,true)
-	draw_texture_rect_region(preload("res://Content/StageArt/Directions.png"),Rect2(23,14,78,78),Rect2(714,54,397,397))
-	label(106,45,112,"Nv. %d"%game.rank(),18,GOLD)
+	label(15,61,94,"Classe" if game.safe() else Classes.TITLE[game.job].left(3),17,GOLD)
+	label(106,45,112,"%s %d"%[Classes.TITLE[game.job],game.rank()],18,GOLD)
 	label(216,45,122,"%d XP"%game.xp,17)
 	draw_rect(Rect2(112,55,218,9),Color("384653"))
 	draw_rect(Rect2(112,55,218.0*game.hp/game.max_hp(),9),MINT)
@@ -121,7 +141,7 @@ func _draw() -> void:
 		for i in 3:
 			var x:=873+128*i
 			panel(Rect2(x,16,122,70),Color("0b1726dc"),rim,14)
-			label(x,58,122,["Perfil","Espada","Traje"][i]+" "+str([game.slot,game.blade+1,game.coat+1][i]),18)
+			label(x,58,122,["Perfil","Arma","Traje"][i]+" "+str([game.slot,game.blade+1,game.coat+1][i]),18)
 	if game.blocked or game.dirty:
 		label(320,140,640,"Confira o perfil de salvamento",21,RED)
 	elif game.notice>0 or game.safe():
@@ -148,7 +168,61 @@ func _draw() -> void:
 		orb(Vector2(1008,632),58,"Esquiva" if game.dodge<=0 else "%.1f"%game.dodge,MINT)
 		for i in 4:
 			var ready:bool=game.cooldown[i]<=0 and game.rage>=game.COST[i]
-			orb(ORBS[i],51,SKILLS[i] if game.cooldown[i]<=0 else "%.1f s"%game.cooldown[i],GOLD if ready else Color("a4afbc"))
+			orb(ORBS[i],51,(Classes.SPECIAL[game.job] if i==0 else SKILLS[i]) if game.cooldown[i]<=0 else "%.1f s"%game.cooldown[i],GOLD if ready else Color("a4afbc"))
 	elif game.hp<=0:
 		panel(Rect2(402,298,476,84),INK,GOLD)
 		label(402,349,476,"Voltando ao abrigo…",30,GOLD)
+
+func pick(i:int):
+	selection=posmod(i,5)
+	angle=PI-.07
+	view.choose(selection)
+
+func enter():
+	if game.job!=selection:
+		var next:=Battle.new()
+		next.folder=game.folder
+		next.job=selection
+		next.load_slot(game.slot)
+		game=next
+	view.yaw=0
+	view.hero.rotation.y=0
+	view.sync(game,0,false)
+	selecting=false
+
+func select_input(event:InputEvent):
+	if event is InputEventScreenDrag and event.position.x<700:
+		angle+=event.relative.x*.01
+	elif event is InputEventScreenTouch and event.pressed:
+		for i in 5:
+			if Rect2(746,191+i*62,445,55).has_point(event.position): pick(i)
+		if Rect2(744,584,445,75).has_point(event.position): enter()
+	elif event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_UP,KEY_LEFT: pick(selection-1)
+			KEY_DOWN,KEY_RIGHT: pick(selection+1)
+			KEY_Q: angle-=.19
+			KEY_E: angle+=.19
+			KEY_ENTER,KEY_SPACE:
+				if not event.echo: enter()
+			_:
+				if event.keycode>=KEY_1 and event.keycode<=KEY_5: pick(event.keycode-KEY_1)
+
+func draw_select():
+	var accent:Color=Classes.TRIM[selection]
+	draw_rect(Rect2(682,0,598,720),Color("081725f4"))
+	draw_rect(Rect2(682,0,3,720),accent)
+	label(713,76,501,"A  P O N T E  D O S  N O M E S",17,GOLD)
+	label(710,140,504,"Escolha sua classe",39)
+	for i in 5:
+		var y:=191+62*i
+		var chosen:=i==selection
+		panel(Rect2(746,y,445,55),Classes.COLOR[i] if chosen else Color("172b39"),accent if chosen else Color("314251"),9)
+		label(757,y+36,189,Classes.TITLE[i],23)
+		label(946,y+35,232,Classes.ROLE[i],18,Color.WHITE if chosen else Color("b5c4cd"))
+	label(695,546,552,Classes.TRAIT[selection],18)
+	panel(Rect2(744,584,445,75),GOLD,Color("ffe7a2"),13)
+	label(744,632,445,"Entrar na vila",26,INK)
+	panel(Rect2(130,615,430,82),Color("0a192be8"),accent,14)
+	label(130,649,430,Classes.WEAPON[selection],23,accent)
+	label(130,679,430,"%d PV   ·   Arraste para girar"%Classes.HEALTH[selection],17)
