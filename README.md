@@ -31,3 +31,12 @@ Execute `python3 Tests/art.py` com Pillow para validar as texturas e `python3 To
 ## Progressão e build de desenvolvimento
 
 Consulte [controles, habilidades e perfis](Docs/warrior.md). Em Linux com Unreal Engine 5.6 configurada para Android, defina UE_ROOT e execute `bash Tools/build-android.sh`. O script verifica o SDK via Turnkey, solicita ASTC e confere a presença da biblioteca ARM64 no APK. Logs e artefatos ficam em Saved/Builds. O fluxo de distribuição AAB ainda está pendente.
+
+No Windows com Python 3, Visual Studio e Unreal 5.6 configurada para Android, execute na raiz pelo PowerShell. Ajuste o caminho se necessário.
+
+```powershell
+$env:UE_ROOT = 'C:\Program Files\Epic Games\UE_5.6'
+py -3 Tools/build_android.py
+```
+
+O teste de comandos substitui RunUAT por uma simulação. A presença da biblioteca no arquivo indica a ABI declarada e ainda exige instalação e teste no aparelho.

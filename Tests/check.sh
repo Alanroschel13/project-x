@@ -8,3 +8,4 @@ for test in duel stage warrior; do
     "Intermediate/$test"
 done
 echo "OK - descritor JSON e combate C++"
+python3 -B Tests/build.py
