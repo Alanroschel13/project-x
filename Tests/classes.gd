@@ -17,6 +17,11 @@ func run():
 		node._input(tap)
 		node._physics_process(.016)
 		assert(node.view.hero.job==i)
+		var art=node.view.hero
+		for side in 4:
+			node.view.preview(side*PI/2,.016)
+			assert(art.figure.texture==art.frames[[1,2,0,2][side]])
+			assert(art.figure.flip_h==(side==1))
 		tap.position=Vector2(820,610)
 		node._input(tap)
 		var b=node.game

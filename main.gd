@@ -203,8 +203,8 @@ func select_input(event:InputEvent):
 		match event.keycode:
 			KEY_UP,KEY_LEFT: pick(selection-1)
 			KEY_DOWN,KEY_RIGHT: pick(selection+1)
-			KEY_Q: angle-=.19
-			KEY_E: angle+=.19
+			KEY_Q: angle-=PI/2
+			KEY_E: angle+=PI/2
 			KEY_ENTER,KEY_SPACE:
 				if not event.echo: enter()
 			_:
@@ -228,4 +228,4 @@ func draw_select():
 	label(744,632,445,"Entrar na vila",26,INK)
 	panel(Rect2(130,615,430,82),Color("0a192be8"),accent,14)
 	label(130,649,430,Classes.WEAPON[selection],23,accent)
-	label(130,679,430,"%d PV   ·   Arraste para girar"%Classes.HEALTH[selection],17)
+	label(130,679,430,"%d PV   ·   Arraste para ver os lados"%Classes.HEALTH[selection],17)

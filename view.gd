@@ -8,7 +8,7 @@ var warnings:Array[MeshInstance3D]=[]
 var labels:Array[Label3D]=[]
 var bolt:=MeshInstance3D.new()
 var cam:=Camera3D.new()
-var hero:=preload("res://warrior.gd").new()
+var hero:=preload("res://painted.gd").new()
 var shield:=MeshInstance3D.new()
 var yaw:=0.0
 
@@ -98,13 +98,13 @@ func sync(b,dt:float,moving:bool):
 	hero.position=h
 	hero.visible=b.hp>0
 	hero.rotation.y=lerp_angle(hero.rotation.y,-atan2(b.facing.x,-b.facing.y),1-exp(-dt*18))
-	hero.pose(dt,moving and b.active(),b.delay,b.dodge>.9)
 	shield.visible=b.guard>0 and b.active()
 	shield.position=h+Vector3.UP*.06
 	var desired:=h-forward*4.9+Vector3.UP*4.0
 	desired.x=clampf(desired.x,-6.2,6.2)
 	cam.position=desired
 	cam.look_at(h+forward*2.6+Vector3.UP*.7)
+	hero.pose(hero.rotation.y+yaw,dt,moving and b.active(),b.delay,b.dodge>.9)
 	for i in b.mobs.size():
 		var m=b.mobs[i]
 		var n:int=m.kind
@@ -136,7 +136,7 @@ func choose(index:int):
 	if hero.job==index: return
 	remove_child(hero)
 	hero.queue_free()
-	hero=preload("res://warrior.gd").new()
+	hero=preload("res://painted.gd").new()
 	hero.job=index
 	add_child(hero)
 
@@ -149,8 +149,7 @@ func preview(angle:float,dt:float):
 	hero.visible=true
 	hero.position=Vector3(0,0,10)
 	hero.rotation.y=angle
-	hero.pose(dt,false,0,false)
-	if hero.job in [0,1,3]: hero.blade.rotation=Vector3(-.88,.12,-.55)
+	hero.pose(angle,dt,false,0,false)
 	cam.fov=38
 	cam.position=Vector3(1.48,1.58,15.35)
 	cam.look_at(Vector3(1.48,.96,10))
