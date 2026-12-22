@@ -53,8 +53,8 @@ func _ready():
 	add_child(body)
 	body.position.y=.91
 	body.add_child(head)
-	head.position.y=.76
-	head.scale=Vector3.ONE*.67
+	head.position.y=.83
+	head.scale=Vector3.ONE*.915
 	# Tapered breastplate and waist.
 	Form.loft(body,[[0,-.104,0,.31,.19],[0,.1,0,.266,.186],[0,.39,0,.397,.234],[0,.54,0,.38,.19],[0,.64,0,.18,.15]],TEAL,16)
 	Form.loft(body,[[0,.025,0,.31,.213],[0,.138,0,.301,.207]],BOOT,16)
@@ -81,7 +81,7 @@ func _ready():
 	for s in [-1,1]:
 		var leg:=joint(self,Vector3(.161*s,.909,0))
 		legs.append(leg)
-		Form.loft(leg,[[0,-.405,0,.116,.123],[0,-.308,0,.157,.16],[0,-.17,0,.166,.164],[0,.03,0,.132,.14]],Color("594759"))
+		Form.loft(leg,[[0,-.405,0,.116,.123],[0,-.308,0,.157,.16],[0,-.17,0,.166,.164],[0,.03,0,.132,.14]],Color("ffe3b2") if job==1 else Color("594759"))
 		var knee:=joint(leg,Vector3(0,-.39,0))
 		knees.append(knee)
 		part(knee,Vector3.ZERO,Vector3(.245,.213,.26),BOOT)
@@ -92,10 +92,12 @@ func _ready():
 		part(knee,Vector3(0,-.48,-.054),Vector3(.253,.081,.413),Color("321e23"))
 		var arm:=joint(body,Vector3(.386*s,.482,0))
 		arms.append(arm)
-		part(arm,Vector3(0,-.176,0),Vector3(.222,.422,.252),SKIN)
+		part(arm,Vector3(0,-.176,0),Vector3(.269,.35,.292),Color("ffe3b2") if job==1 else SKIN)
 		Form.loft(arm,[[0,-.122,0,.181,.219],[0,-.006,0,.173,.2],[0,.079,0,.115,.14],[0,.109,0,.003,.003]],TEAL.lightened(.07))
 		Form.loft(arm,[[0,-.128,0,.183,.22],[0,-.102,0,.184,.221]],GOLD)
 		part(arm,Vector3(.093,-.052,.171),Vector3.ONE*.046,GOLD)
+		for x in [-.09,0,.09]:
+			part(arm,Vector3(x,-.052,-.211+absf(x)*.25),Vector3.ONE*.041,GOLD)
 		var elbow:=joint(arm,Vector3(0,-.315,0))
 		elbows.append(elbow)
 		Form.loft(elbow,[[0,-.273,0,.083,.088],[0,-.064,0,.135,.129],[0,0,0,.094,.11]],BOOT)
@@ -112,8 +114,8 @@ func _ready():
 					Form.loft(blade,[[0,.24,.038*side,.012,.01],[0,.39,.043*side,.081,.019],[0,1.16,.043*side,.066,.019],[0,1.36,.023*side,.002,.002]],Color("ac5b25"),4)
 					part(blade,Vector3(0,.195,.082*side),Vector3(.135,.135,.045),TEAL,PI/4,true)
 					part(blade,Vector3(0,.195,.11*side),Vector3(.078,.078,.012),GOLD,PI/4,true)
-	part(body,Vector3(0,.587,0),Vector3(.708,.186,.548),GOLD,-.12)
-	part(body,Vector3(0,.637,0),Vector3(.65,.14,.498),Color("fc8b11"),.14)
+	part(body,Vector3(0,.587,0),Vector3(.767,.211,.621),GOLD,-.12)
+	part(body,Vector3(0,.637,0),Vector3(.697,.148,.576),Color("fc8b11"),.14)
 	build_kit()
 	body.add_child(cloth)
 	cloth.position=Vector3(-.115,.59,.248)
@@ -138,11 +140,11 @@ func build_head():
 			var a:=TAU*(i+.42*layer)/count
 			var r:=Vector3(sin(a),0,cos(a))
 			var t:=Vector3(r.z,0,-r.x)
-			var end:=1.52+.086*sin(i*4.4)+.21*layer+.24*maxf(-r.z,0)
-			var pt:=r*(.405+.058*cos(i*7.4))+t*.12
-			var mid:=r*.333+t*.06
-			var rows:=[[pt.x,end,pt.z,.002,.002],[mid.x,end+.117,mid.z,.106,.098],
-				[r.x*.29,1.89+layer*.095,r.z*.29,.151,.133],
+			var end:=1.52+.086*sin(i*4.4)+.21*layer+.29*maxf(-r.z,0)
+			var pt:=r*(.455+.078*cos(i*7.4))+t*.12
+			var mid:=r*.37+t*.06
+			var rows:=[[pt.x,end,pt.z,.002,.002],[mid.x,end+.117,mid.z,.129,.119],
+				[r.x*.29,1.89+layer*.095,r.z*.29,.168,.147],
 				[r.x*.15,2.042+layer*.062,r.z*.17,.107,.107],[0,2.07,0,.002,.002]]
 			Form.loft(hair,rows,DARK.lightened(.04*((i+layer)%4)),7)
 	for i in 5:
@@ -150,10 +152,10 @@ func build_head():
 		Form.loft(hair,[[-.31,1.98,z,.02,.02],[-.12,2.046,z,.128,.13],
 			[.066,2.13,z,.097,.094],[.21,2.28-.064*i,z+.02,.002,.002]],DARK.lightened(.032*i),8,0)
 	for s in [-1,1]:
-		part(head,Vector3(s*.135,-.02,-.282),Vector3(.151,.081,.065),Color("fff3de"))
+		part(head,Vector3(s*.135,-.02,-.282),Vector3(.171,.094,.065),Color("fff3de"))
 		part(head,Vector3(s*.125,-.019,-.309),Vector3(.088,.089,.044),Color("241525"))
 		part(head,Vector3(s*.113,.006,-.329),Vector3.ONE*.017,Color.WHITE)
-		part(head,Vector3(s*.139,.036,-.31),Vector3(.19,.044,.037),Color("392330"),s*.27)
+		part(head,Vector3(s*.139,.036,-.31),Vector3(.195,.049,.043),Color("392330"),s*.37)
 		part(head,Vector3(s*.315,-.066,0),Vector3(.113,.17,.114),SKIN)
 		part(head,Vector3(s*.326,-.162,0),Vector3(.074,.112,.079),GOLD)
 	part(head,Vector3(0,-.138,-.277),Vector3(.115,.018,.039),DARK)

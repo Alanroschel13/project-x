@@ -10,6 +10,8 @@ const ORBS := [Vector2(870,634),Vector2(917,520),Vector2(1017,440),Vector2(1140,
 const PAD := Vector2(145,584)
 const SKILLS := ["Corte","Guarda","Cura","Ruptura"]
 const Classes=preload("res://classes.gd")
+const PARTY=preload("res://Content/StageArt/Party.png")
+const FACES=[Vector2(219,282),Vector2(909,289),Vector2(558,303),Vector2(1239,313),Vector2(1548,292)]
 var selecting:=true
 var selection:=1
 var angle:=PI-.07
@@ -218,7 +220,8 @@ func draw_select():
 		var y:=191+62*i
 		var chosen:=i==selection
 		panel(Rect2(746,y,445,55),Classes.COLOR[i] if chosen else Color("172b39"),accent if chosen else Color("314251"),9)
-		label(757,y+36,189,Classes.TITLE[i],23)
+		draw_texture_rect_region(PARTY,Rect2(755,y+4,47,47),Rect2(FACES[i]-Vector2(112,112),Vector2(224,224)))
+		label(808,y+36,148,Classes.TITLE[i],23)
 		label(946,y+35,232,Classes.ROLE[i],18,Color.WHITE if chosen else Color("b5c4cd"))
 	label(695,546,552,Classes.TRAIT[selection],18)
 	panel(Rect2(744,584,445,75),GOLD,Color("ffe7a2"),13)

@@ -1,4 +1,4 @@
-# A Ponte dos Nomes · 0.10.0
+# A Ponte dos Nomes · 0.10.1
 
 Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. Seis monstros de cinco tipos patrulham a vila simultaneamente. A Vila dos Sinos tem câmera em terceira pessoa, cenário e cinco personagens modelados em 3D. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. A exploração é individual e offline.
 

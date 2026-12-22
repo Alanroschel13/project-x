@@ -4,8 +4,8 @@ uniform vec4 pigment : source_color = vec4(1.0);
 
 void fragment() {
 	float edge = abs(dot(NORMAL, VIEW));
-	ALBEDO = pigment.rgb * mix(0.22, 1.0, smoothstep(0.08, 0.4, edge));
-	EMISSION = pigment.rgb * 0.12;
+	ALBEDO = pigment.rgb * mix(0.075, 1.0, smoothstep(0.22, 0.36, edge));
+	EMISSION = pigment.rgb * 0.075;
 	ROUGHNESS = 0.94;
 }
 void light() {
