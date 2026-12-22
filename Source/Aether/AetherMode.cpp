@@ -1,5 +1,8 @@
 #include "AetherMode.h"
 #include "Engine/Canvas.h"
+#include "Engine/Texture2D.h"
+#include "ImageUtils.h"
+#include "Misc/Paths.h"
 #include "InputCoreTypes.h"
 IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Aether, "Aether");
 
@@ -44,6 +47,21 @@ void AAetherController::PlayerTick(float DeltaTime)
     Stage.Tick(DeltaTime,DX,DY,Attack,Dodge);
 }
 
+void AAetherHUD::BeginPlay()
+{
+    Super::BeginPlay();
+    auto LoadArt=[](const TCHAR* File){
+        const FString Path=FPaths::Combine(FPaths::ProjectContentDir(),TEXT("StageArt"),File);
+        UTexture2D* Result=FImageUtils::ImportFileAsTexture2D(Path);
+        if (!Result) UE_LOG(LogTemp,Warning,TEXT("Arte indisponivel: %s"),*Path);
+        return Result;
+    };
+    WarriorArt=LoadArt(TEXT("Warrior.png"));
+    EnemyArt=LoadArt(TEXT("Enemies.png"));
+    BossArt=LoadArt(TEXT("Boss.png"));
+    BridgeArt=LoadArt(TEXT("Bridge.png"));
+}
+
 void AAetherHUD::DrawHUD()
 {
     Super::DrawHUD();
@@ -73,7 +91,9 @@ void AAetherHUD::DrawHUD()
         TEXT("MARIPOSA DE SAL"),TEXT("MESTRE DAS CORRENTES"),TEXT("SINEIRO")};
     const int Wave=Level.wave;
     Box(0,0,800,360,Ink);
-    Box(0,65,800,200,FLinearColor(0.07f,0.14f,0.18f));
+    if (BridgeArt)
+        DrawTexture(BridgeArt,X,Y,800*S,360*S,0,0.14f,1,0.66f);
+    Box(0,0,800,60,FLinearColor(0.01f,0.025f,0.05f,0.9f));
     Label(20,15,TEXT("GUERREIRO"));
     Label(344,15,Wave==0?TEXT("ABRIGO"):Wave==1?TEXT("MARGEM"):Wave<5?TEXT("PONTE"):TEXT("PATIO"));
     Box(20,42,Fight.health*2.7f,8,Blue);
@@ -86,8 +106,35 @@ void AAetherHUD::DrawHUD()
     if (!Level.Waiting())
     {
         if (Fight.strike<=0.55f) Ring(Fight.enemy,Fight.enemyY,95,Red);
-        Box(Fight.enemy-15,Fight.enemyY-30,30,30,Red);
-        Box(Fight.x-10,Fight.y-25,20,25,Fight.dodge>0.9f?FLinearColor::White:Blue);
+        // Anchor each pose at its feet. Reverse U when facing the other side.
+        auto Pose=[&](UTexture2D* Art,float Px,float Py,float Size,float PivotX,float PivotY,
+                      bool Flip,FLinearColor Tint,float U,float V,float Span)
+        {
+            if (!Art) { Box(Px-10,Py-25,20,25,Tint); return; }
+            const float Left=Px-Size*(Flip?1-PivotX:PivotX);
+            DrawTexture(Art,X+Left*S,Y+(Py-PivotY*Size)*S,Size*S,Size*S,
+                        Flip?U+Span:U,V,Flip?-Span:Span,Span,Tint);
+        };
+        auto Hero=[&](){
+            Pose(WarriorArt,Fight.x,Fight.y,84,0.36f,0.93f,Fight.x>Fight.enemy,
+                 Fight.dodge>0.9f?Blue:FLinearColor::White,0,0,1);
+        };
+        auto Foe=[&](){
+            const bool Flip=Fight.enemy<Fight.x;
+            if (Wave==5)
+                Pose(BossArt,Fight.enemy,Fight.enemyY,112,0.45f,0.97f,Flip,
+                     Fight.Enraged()?FLinearColor(1,0.6f,0.45f):FLinearColor::White,0,0,1);
+            else
+            {
+                constexpr float Sizes[]={0,76,91,72,104};
+                constexpr float Origins[]={0,0,627,0,598};
+                constexpr float Feet[]={0,0.86f,0.89f,0.98f,0.90f};
+                Pose(EnemyArt,Fight.enemy,Fight.enemyY,Sizes[Wave],0.5f,Feet[Wave],Flip,
+                     FLinearColor::White,Origins[Wave]/1254.f,Wave>2?0.5f:0.f,0.5f);
+            }
+        };
+        if (Fight.y>Fight.enemyY) { Foe(); Hero(); }
+        else { Hero(); Foe(); }
         if (Fight.delay>0.15f) Ring(Fight.x,Fight.y,110,Blue);
         Box(10,230,160,125,FLinearColor(0,0,0,0.35f));
         Ring(90,292,45,Blue);
@@ -97,6 +144,7 @@ void AAetherHUD::DrawHUD()
     }
     else
     {
+        Box(115,130,570,62,Ink);
         Label(170,150,Level.Won()?TEXT("Vitoria! Uma voz sob a ponte chama seu nome."):
               Level.Lost()?TEXT("Derrota. Volte ao abrigo."):Wave?TEXT("Caminho livre. Recupere ate 20 PV e avance."):
               TEXT("A Ponte dos Nomes   /   Silencie o Sineiro."));

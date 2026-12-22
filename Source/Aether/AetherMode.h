@@ -28,5 +28,14 @@ class AAetherHUD : public AHUD
 {
     GENERATED_BODY()
 public:
+    virtual void BeginPlay() override;
+    UPROPERTY(Transient)
+    TObjectPtr<UTexture2D> WarriorArt;
+    UPROPERTY(Transient)
+    TObjectPtr<UTexture2D> EnemyArt;
+    UPROPERTY(Transient)
+    TObjectPtr<UTexture2D> BossArt;
+    UPROPERTY(Transient)
+    TObjectPtr<UTexture2D> BridgeArt;
     virtual void DrawHUD() override;
 };

@@ -1,6 +1,6 @@
 # Projeto Aether
 
-Protótipo 0.2 da Ponte dos Nomes. Saia do abrigo, vença um combate na margem, três na ponte e enfrente o Sineiro no pátio. O círculo vermelho mostra o alcance do próximo golpe. Os desenhos definitivos ainda estão pendentes.
+Protótipo 0.3 da Ponte dos Nomes. Saia do abrigo, vença um combate na margem, três na ponte e enfrente o Sineiro no pátio. O círculo vermelho mostra o alcance do próximo golpe. O HUD usa poses estáticas e o mesmo cenário em todas as arenas.
 
 ## Executar
 
@@ -21,3 +21,9 @@ A integração Unreal e o empacotamento Android ainda precisam ser validados. A 
 Com o APK instalado e o aparelho dedicado desbloqueado, consulte `adb devices`. Execute `sh Tests/android.sh SERIAL PACOTE` na raiz usando o identificador real da build. O script abre o app e pede confirmação no abrigo e no chefe para registrar telas, memória, estado térmico, frames e logs em Saved/QA. Mantenha essas capturas locais, pois podem conter dados do aparelho. Confira se as telas correspondem às etapas e se o ataque funciona durante o movimento.
 
 O tempo reportado por am start depende do estado anterior do processo. O gfxinfo pode omitir frames da superfície da Unreal. Meça o P95 de apresentação com Perfetto FrameTimeline em aparelho compatível. Compare sessões de 30 minutos em Mali e Adreno, registrando FPS nos minutos 5–10 e 25–30, PSS e estado térmico. Emulação serve para verificar fluxo e controles.
+
+## Arte da fase 1
+
+Os PNGs gerados por IA em Content/StageArt são carregados uma vez por HUD via FImageUtils. Recuse a importação automática desses PNGs no editor para evitar duplicar texturas. A configuração UFS inclui os arquivos originais na distribuição de teste. O custo de decodificação na abertura e a memória das texturas sem compressão precisam ser medidos. Para produção, migrar para texturas importadas ASTC e flipbooks Paper2D.
+
+Execute `python3 Tests/art.py` com Pillow para validar as texturas e `python3 Tools/preview.py` para criar Saved/Ponte.html. A página compara as poses sem executar a engine. Verificar no Android a ordem por profundidade, o espelhamento, a posição dos pés nos limites da faixa e a leitura do alerta de ataque.
