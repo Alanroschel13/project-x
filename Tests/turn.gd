@@ -11,7 +11,7 @@ func capture():
 	for i in 5:
 		screen.pick(i)
 		for side in 4:
-			screen.view.preview(PI-.22+side*PI/2,.016)
+			screen.view.preview(PI+.2+side*PI/2,.016)
 			screen.queue_redraw()
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://../Turn%d%d.png"%[i,side])
