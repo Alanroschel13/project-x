@@ -23,7 +23,7 @@ func _process(_dt:float)->bool:
 		root.add_child(screen)
 		screen.set_physics_process(false)
 		press(0,Vector2(830,210+62*job))
-	if step<14: screen.angle=PI-.22+TAU*(step+20)/34.
+	if step<14: screen.angle=PI+.2+TAU*(step+20)/34.
 	if step==14:
 		press(0,Vector2(820,610))
 		press(1,screen.PAD+Vector2(-16,-78))

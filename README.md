@@ -1,4 +1,4 @@
-# A Ponte dos Nomes · 0.13.0
+# A Ponte dos Nomes · 0.14.0
 
 Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. Seis monstros de cinco tipos patrulham a vila simultaneamente. A Vila dos Sinos tem câmera em terceira pessoa, cenário 3D e cinco personagens 3D com malhas articuladas e rotação contínua. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. A exploração é individual e offline.
 
@@ -42,7 +42,19 @@ A branch unreal-0.4 preserva o projeto original. Legacy contém a referência hi
 | Assassino | 90 | 1,51 m | Maior velocidade de movimento e ataque |
 | Mago | 80 | 5,65 m | Dano adicional em inimigos até 1,7 m do alvo |
 
-Cada classe mantém três perfis locais. O Guerreiro conserva o caminho de gravação anterior. As cinco classes ainda compartilham parte da armadura, da animação e das habilidades. Os ataques à distância acertam imediatamente e o projétil sinaliza o alvo visualmente. Não há servidores ou interação com outros jogadores.
+Cada classe mantém três perfis locais. O Guerreiro conserva o caminho de gravação anterior. As cinco classes compartilham o esqueleto e parte das habilidades; malha, pintura, poses e golpe são próprios de cada uma. Os ataques à distância acertam imediatamente e o projétil sinaliza o alvo visualmente. Não há servidores ou interação com outros jogadores.
+
+## Personagens 3D a partir da arte
+
+`Tools/sculpt` gera `Content/Heroes/*.glb` a partir das folhas Front, Back e Side. Cada peça (cabeça, tronco, braços, arma, capa) é recortada por polígono, ganha volume seguindo o contorno do desenho e recebe a própria arte projetada por frente, costas e lados. `hero.gd` anima as articulações; `ink_art.gdshader` preserva as cores pintadas e `ink.gdshader` desenha o contorno.
+
+Para alterar um personagem, edite os polígonos em `Tools/sculpt/<classe>.py` (coordenadas em pixels das folhas) e rode, com Python 3:
+
+```sh
+pip install -r Tools/sculpt/requirements.txt
+python3 Tools/sculpt/sculpt.py warrior
+godot --headless --import
+```
 
 ## Gravar as cinco classes
 

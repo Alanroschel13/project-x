@@ -14,7 +14,7 @@ const PARTY=preload("res://Content/StageArt/Party.png")
 const FACES=[Vector2(219,282),Vector2(909,289),Vector2(558,303),Vector2(1239,313),Vector2(1548,292)]
 var selecting:=true
 var selection:=1
-var angle:=PI-.22
+var angle:=PI+.2
 var game := Battle.new()
 var fingers := {}
 var walking := Vector2.ZERO
@@ -178,7 +178,7 @@ func _draw() -> void:
 
 func pick(i:int):
 	selection=posmod(i,5)
-	angle=PI-.22
+	angle=PI+.2
 	view.choose(selection)
 
 func enter():

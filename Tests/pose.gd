@@ -4,7 +4,7 @@ func _initialize():
 	call_deferred("check")
 
 func check():
-	var hero=preload("res://warrior.gd").new()
+	var hero=preload("res://hero.gd").new()
 	root.add_child(hero)
 	var original_scale:Vector3=hero.scale
 	for fps in [30,60,120]:

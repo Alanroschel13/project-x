@@ -8,7 +8,7 @@ var warnings:Array[MeshInstance3D]=[]
 var labels:Array[Label3D]=[]
 var bolt:=MeshInstance3D.new()
 var cam:=Camera3D.new()
-var hero:=preload("res://warrior.gd").new()
+var hero:=preload("res://hero.gd").new()
 var shield:=MeshInstance3D.new()
 var yaw:=0.0
 
@@ -137,7 +137,7 @@ func choose(index:int):
 	if hero.job==index: return
 	remove_child(hero)
 	hero.queue_free()
-	hero=preload("res://warrior.gd").new()
+	hero=preload("res://hero.gd").new()
 	hero.job=index
 	add_child(hero)
 
@@ -151,8 +151,6 @@ func preview(angle:float,dt:float):
 	hero.position=Vector3(0,0,10)
 	hero.rotation.y=angle
 	hero.pose(dt,false,0,false)
-	if hero.job in [0,1,3]: hero.blade.rotation=Vector3(-.88,.12,-.55)
-	if hero.job==2: hero.blade.rotation=Vector3(-.58,.1,-.68)
 	cam.fov=40
 	cam.position=Vector3(1.48,1.58,15.35)
 	cam.look_at(Vector3(1.48,1.08,10))

@@ -2,7 +2,7 @@ extends RefCounted
 
 const TITLE := ["Tank","Guerreiro","Arqueiro","Assassino","Mago"]
 const ROLE := ["Defesa","Combate direto","Precisão","Agilidade","Magia em área"]
-const WEAPON := ["Espada e escudo","Espada de bronze","Arco recurvo","Adagas duplas","Cajado de cristal"]
+const WEAPON := ["Escudo do leão","Espada de bronze","Arco recurvo","Adagas duplas","Cajado de cristal"]
 const TRAIT := ["Resiste aos golpes e protege a linha de frente.","Encadeia golpes fortes e acumula Fúria.","Dispara flechas de longe enquanto se move.","Ataca de perto com uma sequência rápida.","A explosão do cristal atinge inimigos próximos."]
 const COLOR := [Color("315585"),Color("1f7082"),Color("386f45"),Color("50356f"),Color("234776")]
 const TRIM := [Color("faba54"),Color("ffb52e"),Color("e4bf69"),Color("a48bed"),Color("79f0e6")]
