@@ -20,8 +20,9 @@ func run():
 		var art=node.view.hero
 		for side in 4:
 			node.view.preview(side*PI/2,.016)
-			assert(art.figure.texture==art.frames[[1,2,0,2][side]])
-			assert(art.figure.flip_h==(side==1))
+			assert(art.head.is_inside_tree() and art.blade.is_inside_tree())
+			assert(art.global_basis.z.normalized().is_equal_approx(Vector3.BACK.rotated(Vector3.UP,side*PI/2)))
+			assert(art.find_children("*","Sprite3D",true,false).is_empty())
 		tap.position=Vector2(820,610)
 		node._input(tap)
 		var b=node.game

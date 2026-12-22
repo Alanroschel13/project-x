@@ -14,7 +14,7 @@ const PARTY=preload("res://Content/StageArt/Party.png")
 const FACES=[Vector2(219,282),Vector2(909,289),Vector2(558,303),Vector2(1239,313),Vector2(1548,292)]
 var selecting:=true
 var selection:=1
-var angle:=PI-.07
+var angle:=PI-.22
 var game := Battle.new()
 var fingers := {}
 var walking := Vector2.ZERO
@@ -178,7 +178,7 @@ func _draw() -> void:
 
 func pick(i:int):
 	selection=posmod(i,5)
-	angle=PI-.07
+	angle=PI-.22
 	view.choose(selection)
 
 func enter():
@@ -204,8 +204,8 @@ func select_input(event:InputEvent):
 		match event.keycode:
 			KEY_UP,KEY_LEFT: pick(selection-1)
 			KEY_DOWN,KEY_RIGHT: pick(selection+1)
-			KEY_Q: angle-=PI/2
-			KEY_E: angle+=PI/2
+			KEY_Q: angle-=.15
+			KEY_E: angle+=.15
 			KEY_ENTER,KEY_SPACE:
 				if not event.echo: enter()
 			_:
@@ -229,7 +229,7 @@ func draw_select():
 	label(744,632,445,"Entrar na vila",26,INK)
 	panel(Rect2(130,615,430,82),Color("0a192be8"),accent,14)
 	label(130,649,430,Classes.WEAPON[selection],23,accent)
-	label(130,679,430,"%d PV   ·   Arraste para ver os lados"%Classes.HEALTH[selection],17)
+	label(130,679,430,"%d PV   ·   Arraste para girar"%Classes.HEALTH[selection],17)
 
 func draw_combat():
 	var tint:Color=Classes.TRIM[game.job]

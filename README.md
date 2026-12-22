@@ -1,6 +1,6 @@
-# A Ponte dos Nomes · 0.12.0
+# A Ponte dos Nomes · 0.13.0
 
-Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. Seis monstros de cinco tipos patrulham a vila simultaneamente. A Vila dos Sinos tem câmera em terceira pessoa, cenário 3D e cinco personagens ilustrados com vistas de frente, costas e perfil espelhado. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. A exploração é individual e offline.
+Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. Seis monstros de cinco tipos patrulham a vila simultaneamente. A Vila dos Sinos tem câmera em terceira pessoa, cenário 3D e cinco personagens 3D com malhas articuladas e rotação contínua. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. A exploração é individual e offline.
 
 ## Jogar
 
@@ -46,4 +46,4 @@ Cada classe mantém três perfis locais. O Guerreiro conserva o caminho de grava
 
 ## Gravar as cinco classes
 
-Com uma tela gráfica disponível, rode `godot --audio-driver Dummy --fixed-fps 20 --write-movie ../Demo.avi --script Tests/showcase.gd`. O roteiro simula toques por cinco segundos por classe, com três passos de física de 1/60 s por quadro. A ordem é Guerreiro, Arqueiro, Tank, Assassino e Mago. Os perfis de demonstração usam prefixo próprio. O vídeo em passo fixo serve para inspecionar o combate e não mede desempenho em Android.
+Com uma tela gráfica disponível, rode `godot --audio-driver Dummy --fixed-fps 20 --write-movie ../Demo.avi --script Tests/showcase.gd`. O roteiro simula toques por seis segundos por classe, com três passos de física de 1/60 s por quadro. A ordem é Guerreiro, Arqueiro, Tank, Assassino e Mago. Os perfis de demonstração usam prefixo próprio. O vídeo em passo fixo serve para inspecionar o combate e não mede desempenho em Android.
