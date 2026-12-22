@@ -20,6 +20,15 @@ class AAetherController : public APlayerController
     GENERATED_BODY()
 public:
     Aether::Stage Stage;
+    int32 SlotNumber=1;
+    bool SaveError=false;
+    virtual void BeginPlay() override;
+private:
+    bool HeldAction=false;
+    bool Dirty=false;
+    void OpenSlot(int32 Number);
+    void Persist();
+public:
     virtual void PlayerTick(float DeltaTime) override;
 };
 

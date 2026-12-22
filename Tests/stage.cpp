@@ -34,11 +34,12 @@ int main()
         }
         advance();
         assert(stage.wave==0 && !stage.Won());
+        assert(stage.profile.xp==200 && stage.profile.Rank()==3);
         advance();
         for(int i=0;i<fps*20;++i) tick(false);
         assert(stage.Lost());
         advance();
-        assert(stage.wave==0 && stage.fight.health==100);
+        assert(stage.wave==0 && stage.fight.health==stage.profile.MaxHP());
         std::cout<<"OK - fase, vitoria e derrota a "<<fps<<" FPS simulados\n";
     }
 }

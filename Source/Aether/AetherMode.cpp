@@ -1,4 +1,6 @@
 #include "AetherMode.h"
+#include "AetherSave.h"
+#include "Kismet/GameplayStatics.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
 #include "ImageUtils.h"
@@ -13,6 +15,52 @@ AAetherMode::AAetherMode()
     HUDClass = AAetherHUD::StaticClass();
 }
 
+static FString ProfileName(int32 Number)
+{
+    return FString::Printf(TEXT("Aether_Warrior_%d"),Number);
+}
+
+void AAetherController::BeginPlay()
+{
+    Super::BeginPlay();
+    if (IsLocalController()) OpenSlot(1);
+}
+
+void AAetherController::OpenSlot(int32 Number)
+{
+    if (Dirty) return;
+    const FString Name=ProfileName(Number);
+    Aether::Profile Data;
+    if (UGameplayStatics::DoesSaveGameExist(Name,0))
+    {
+        auto* Saved=Cast<UAetherSave>(UGameplayStatics::LoadGameFromSlot(Name,0));
+        if (!Saved || !Data.Restore(Saved->Format,Saved->Points,Saved->Blade,Saved->Coat))
+        {
+            SlotNumber=Number;
+            SaveError=true;
+            return;
+        }
+    }
+    SlotNumber=Number;
+    Stage.Camp(Data);
+    SaveError=false;
+}
+
+void AAetherController::Persist()
+{
+    auto* Data=Cast<UAetherSave>(UGameplayStatics::CreateSaveGameObject(UAetherSave::StaticClass()));
+    Dirty=true;
+    if (Data)
+    {
+        Data->Format=1;
+        Data->Points=Stage.profile.xp;
+        Data->Blade=Stage.profile.weapon;
+        Data->Coat=Stage.profile.armor;
+        Dirty=!UGameplayStatics::SaveGameToSlot(Data,ProfileName(SlotNumber),0);
+    }
+    SaveError=Dirty;
+}
+
 void AAetherController::PlayerTick(float DeltaTime)
 {
     Super::PlayerTick(DeltaTime);
@@ -24,6 +72,9 @@ void AAetherController::PlayerTick(float DeltaTime)
     float DY=float(IsInputKeyDown(EKeys::S))-IsInputKeyDown(EKeys::W);
     bool Attack=IsInputKeyDown(EKeys::SpaceBar);
     bool Dodge=IsInputKeyDown(EKeys::LeftShift);
+    const FKey Actions[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+    int Choice=-1;
+    for (int i=0;i<4;++i) if (IsInputKeyDown(Actions[i])) Choice=i;
     for (int i=0;i<4;++i)
     {
         float U=0,V=0;
@@ -40,11 +91,35 @@ void AAetherController::PlayerTick(float DeltaTime)
         }
         if (V>=275 && V<=350)
         {
+            if (U>=180 && U<548) Choice=int((U-180)/92);
             Dodge |= U>=555 && U<655;
             Attack |= U>=665 && U<785;
         }
     }
-    Stage.Tick(DeltaTime,DX,DY,Attack,Dodge);
+    const int Selected=HeldAction?-1:Choice;
+    HeldAction=Choice>=0;
+    if (Stage.wave==0 && Selected>=0)
+    {
+        if (Selected==0)
+        {
+            if (Dirty) Persist();
+            else OpenSlot(SlotNumber%3+1);
+        }
+        else if (!SaveError && Selected<=2)
+        {
+            auto Data=Stage.profile;
+            int& Item=Selected==1?Data.weapon:Data.armor;
+            Item=(Item+1)%Data.Available();
+            Stage.Camp(Data);
+            Persist();
+        }
+
+        return;
+    }
+    if (SaveError && !Dirty && Stage.wave==0) return;
+    const bool Active=!Stage.Waiting();
+    Stage.Tick(DeltaTime,DX,DY,Attack,Dodge,Selected);
+    if (Active && Stage.Waiting() && Stage.fight.boss==0) Persist();
 }
 
 void AAetherHUD::BeginPlay()
@@ -96,7 +171,10 @@ void AAetherHUD::DrawHUD()
     Box(0,0,800,60,FLinearColor(0.01f,0.025f,0.05f,0.9f));
     Label(20,15,TEXT("GUERREIRO"));
     Label(344,15,Wave==0?TEXT("ABRIGO"):Wave==1?TEXT("MARGEM"):Wave<5?TEXT("PONTE"):TEXT("PATIO"));
-    Box(20,42,Fight.health*2.7f,8,Blue);
+    Box(20,42,270.f*Fight.health/Fight.maxHP,8,Blue);
+    Box(20,52,2.7f*Fight.rage,4,FLinearColor(1,0.55f,0.08f));
+    Label(155,15,FString::Printf(TEXT("Nv.%d  %d XP"),Level.profile.Rank(),Level.profile.xp));
+    if (PC->SaveError) Label(245,72,TEXT("Erro ao salvar ou abrir perfil"));
     if (Wave)
     {
         Label(510,15,Names[Wave]);
@@ -135,6 +213,17 @@ void AAetherHUD::DrawHUD()
         };
         if (Fight.y>Fight.enemyY) { Foe(); Hero(); }
         else { Hero(); Foe(); }
+        if (Fight.guard>0) Ring(Fight.x,Fight.y,36,Blue);
+        const TCHAR* Skills[]={TEXT("CORTE"),TEXT("GUARDA"),TEXT("CURA"),TEXT("RUPTURA")};
+        for (int i=0;i<4;++i)
+        {
+            const float L=180+92*i;
+            const bool Ready=Fight.cooldown[i]<=0 && Fight.rage>=Fight.Cost[i];
+            Box(L,275,89,75,Ready?FLinearColor(0.1f,0.35f,0.35f):Ink);
+            Label(L+6,285,Skills[i]);
+            Label(L+6,313,Fight.cooldown[i]>0?FString::Printf(TEXT("%.1fs"),Fight.cooldown[i]):
+                  FString::Printf(TEXT("%d F"),Fight.Cost[i]));
+        }
         if (Fight.delay>0.15f) Ring(Fight.x,Fight.y,110,Blue);
         Box(10,230,160,125,FLinearColor(0,0,0,0.35f));
         Ring(90,292,45,Blue);
@@ -148,6 +237,13 @@ void AAetherHUD::DrawHUD()
         Label(170,150,Level.Won()?TEXT("Vitoria! Uma voz sob a ponte chama seu nome."):
               Level.Lost()?TEXT("Derrota. Volte ao abrigo."):Wave?TEXT("Caminho livre. Recupere ate 20 PV e avance."):
               TEXT("A Ponte dos Nomes   /   Silencie o Sineiro."));
+    }
+    if (!Wave)
+    {
+        for (int i=0;i<3;++i) Box(180+92*i,275,89,75,Ink);
+        Label(186,300,FString::Printf(TEXT("SLOT %d"),PC->SlotNumber));
+        Label(276,300,FString::Printf(TEXT("ARMA %d"),Level.profile.weapon+1));
+        Label(368,300,FString::Printf(TEXT("TRAJE %d"),Level.profile.armor+1));
     }
     Box(665,275,120,75,Red);
     Label(681,303,Level.Waiting()?(Level.Lost()||Level.Won()?TEXT("VOLTAR"):TEXT("AVANCAR")):TEXT("ATACAR"));

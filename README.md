@@ -1,6 +1,6 @@
 # Projeto Aether
 
-Protótipo 0.3 da Ponte dos Nomes. Saia do abrigo, vença um combate na margem, três na ponte e enfrente o Sineiro no pátio. O círculo vermelho mostra o alcance do próximo golpe. O HUD usa poses estáticas e o mesmo cenário em todas as arenas.
+Protótipo 0.4 da Ponte dos Nomes. Saia do abrigo, vença um combate na margem, três na ponte e enfrente o Sineiro no pátio. O círculo vermelho mostra o alcance do próximo golpe. O HUD usa poses estáticas e o mesmo cenário em todas as arenas.
 
 ## Executar
 
@@ -27,3 +27,7 @@ O tempo reportado por am start depende do estado anterior do processo. O gfxinfo
 Os PNGs gerados por IA em Content/StageArt são carregados uma vez por HUD via FImageUtils. Recuse a importação automática desses PNGs no editor para evitar duplicar texturas. A configuração UFS inclui os arquivos originais na distribuição de teste. O custo de decodificação na abertura e a memória das texturas sem compressão precisam ser medidos. Para produção, migrar para texturas importadas ASTC e flipbooks Paper2D.
 
 Execute `python3 Tests/art.py` com Pillow para validar as texturas e `python3 Tools/preview.py` para criar Saved/Ponte.html. A página compara as poses sem executar a engine. Verificar no Android a ordem por profundidade, o espelhamento, a posição dos pés nos limites da faixa e a leitura do alerta de ataque.
+
+## Progressão e build de desenvolvimento
+
+Consulte [controles, habilidades e perfis](Docs/warrior.md). Em Linux com Unreal Engine 5.6 configurada para Android, defina UE_ROOT e execute `bash Tools/build-android.sh`. O script verifica o SDK via Turnkey, solicita ASTC e confere a presença da biblioteca ARM64 no APK. Logs e artefatos ficam em Saved/Builds. O fluxo de distribuição AAB ainda está pendente.
