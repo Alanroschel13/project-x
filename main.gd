@@ -224,7 +224,8 @@ func draw_select():
 		draw_texture_rect_region(PARTY,Rect2(755,y+4,47,47),Rect2(FACES[i]-Vector2(112,112),Vector2(224,224)))
 		label(808,y+36,148,Classes.TITLE[i],23)
 		label(946,y+35,232,Classes.ROLE[i],18,Color.WHITE if chosen else Color("b5c4cd"))
-	label(695,546,552,Classes.TRAIT[selection],18)
+	label(695,526,552,Classes.TRAIT[selection],18)
+	label(695,555,552,Classes.SPECIAL_HINT[selection],17,accent)
 	panel(Rect2(744,584,445,75),GOLD,Color("ffe7a2"),13)
 	label(744,632,445,"Entrar na vila",26,INK)
 	panel(Rect2(130,615,430,82),Color("0a192be8"),accent,14)
@@ -233,6 +234,10 @@ func draw_select():
 
 func draw_combat():
 	var tint:Color=Classes.TRIM[game.job]
+	if game.special_time>0 and game.job in [0,3,4]:
+		var progress:=1.-game.special_time/Classes.SPECIAL_DURATION
+		var radius:float=Classes.PULSE_RADIUS if game.job==4 else (Classes.SPECIAL_RANGE[0] if game.job==0 else 95.)
+		draw_skill_ring(game.special_center,radius*lerpf(.24,1.,progress),Color(tint,1.-progress))
 	if game.swing>0:
 		var t:=1.-game.swing/.22
 		var sign_x:=1 if game.combo%2 else -1
@@ -252,3 +257,13 @@ func draw_combat():
 		var value:="-"+str(event[1])
 		draw_string_outline(ThemeDB.fallback_font,at,value,HORIZONTAL_ALIGNMENT_LEFT,-1,30,7,INK)
 		draw_string(ThemeDB.fallback_font,at,value,HORIZONTAL_ALIGNMENT_LEFT,-1,30,Color("ffdf82"))
+
+
+func draw_skill_ring(center:Vector2,radius:float,tint:Color):
+	var points:=PackedVector2Array()
+	for i in 41:
+		var angle:=TAU*i/40.
+		var world:=view.point(center+Vector2.from_angle(angle)*radius)+Vector3.UP*.1
+		if view.cam.is_position_behind(world): return
+		points.append(view.cam.unproject_position(world))
+	draw_polyline(points,tint,5.,true)

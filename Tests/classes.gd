@@ -64,5 +64,42 @@ func run():
 		assert(b.xp==i*100)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(b.path()))
 	assert(paths[0].ends_with("_1.cfg"))
+	check_class_skills(node.Battle)
 	print("PASS: seleção por toque, 5 classes, alcance e perfis separados")
 	quit()
+
+
+func check_class_skills(battle:Script):
+	for job in 5:
+		var b=battle.new()
+		b.job=job
+		b.rage=100
+		b.hero=Vector2(832,1000)
+		var origin:Vector2=b.hero
+		var near:Vector2=origin+Vector2.RIGHT*[110,110,270,320,310][job]
+		var offsets:=[Vector2(80,-140),Vector2(-120,0),Vector2(460,40),Vector2(350,90),Vector2(365,120)]
+		b.mobs[0].pos=near
+		b.mobs[1].pos=origin+offsets[job]
+		b.mobs[2].pos=origin+Vector2(-500,300)
+		b.mobs[5].pos=origin+Vector2(160,-88) if job==0 else Vector2(832,-1260)
+		b.mobs[0].wind=.5
+		b.mobs[5].wind=.5
+		b.action(0)
+		assert(b.mobs[0].life==35-[21,24,28,36,32][job] or (job==3 and b.mobs[0].life==0))
+		assert(b.mobs[1].life==50-[21,0,18,0,20][job])
+		assert(b.mobs[2].life==40)
+		assert(b.rage==85 and b.cooldown[0]>0 and b.special_time>0)
+		assert((b.shot>0)==(job in [2,4]))
+		if job==0: assert(b.mobs[0].wind==0 and b.mobs[5].wind==.5 and b.guard>0)
+		if job==3: assert(is_equal_approx(b.hero.distance_to(near),82.))
+		else: assert(b.hero==origin)
+		b.action(0)
+		assert(b.rage==85)
+		b.tick(.4,Vector2.ZERO,false,false)
+		assert(b.special_time==0)
+		var empty=battle.new()
+		empty.job=job
+		empty.hero=Vector2(1320,-400)
+		empty.mobs.clear()
+		empty.action(0)
+		assert(empty.rage==30 and empty.cooldown[0]==0)

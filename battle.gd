@@ -4,6 +4,8 @@ const Classes=preload("res://classes.gd")
 var job:=1
 var impacts:Array=[]
 var swing:=0.0
+var special_time:=0.0
+var special_center:=Vector2.ZERO
 var shot:=0.0
 var shot_end:=Vector2.ZERO
 const HP := [0,35,50,40,85,150]
@@ -79,6 +81,8 @@ func save() -> void:
 
 const START:=Vector2(832,1950)
 const BORDER:=1630.0
+const FIELD_MIN:=Vector2(318,-1490)
+const FIELD_MAX:=Vector2(1346,2410)
 class Mob:
 	var kind:int
 	var home:Vector2
@@ -158,6 +162,10 @@ func equipment(i:int):
 			delay=0
 			dodge=0
 			notice=0
+			special_time=0
+			shot=0
+			swing=0
+			impacts.clear()
 	elif not blocked:
 		if i==1: blade=(blade+1)%mini(rank(),3)
 		if i==2: coat=(coat+1)%mini(rank(),3)
@@ -167,22 +175,67 @@ func equipment(i:int):
 func action(i:int):
 	if not active() or safe() or i<0 or i>3: return
 	if cooldown[i]>0 or rage<COST[i] or dodge>.9: return
-	var target:=nearest(maxi(280,Classes.RANGE[job]) if i==0 else 200)
+	var target:=nearest(Classes.SPECIAL_RANGE[job] if i==0 else 200)
 	if (i==0 or i==3) and not target: return
 	if i==2 and hp==max_hp(): return
 	rage-=COST[i]
 	cooldown[i]=CD[i]
 	match i:
-		0,3:
-			facing=hero.direction_to(target.pos)
+		0: use_class_skill(target)
+		3:
+			face_target(target)
 			delay=.32
 			for m in mobs:
-				if m.life<=0: continue
-				var offset:=m.pos-hero
-				if i==3 and offset.length()<=200: hit(m,55)
-				elif i==0 and offset.length()<=maxi(280,Classes.RANGE[job]) and facing.dot(offset.normalized())>=0: hit(m,24)
+				if m.life>0 and m.pos.distance_to(hero)<=200: hit(m,55)
 		1: guard=1.5
 		2: hp=mini(max_hp(),hp+30)
+
+func face_target(target:Mob):
+	var direction:=hero.direction_to(target.pos)
+	if direction!=Vector2.ZERO: facing=direction
+
+func use_class_skill(target:Mob):
+	face_target(target)
+	delay=.36
+	special_time=Classes.SPECIAL_DURATION
+	special_center=hero
+	match job:
+		0: # Impacto cancela ataques de inimigos comuns e protege o Tank.
+			guard=maxf(guard,.55)
+			for m in mobs:
+				if m.life<=0 or hero.distance_to(m.pos)>Classes.SPECIAL_RANGE[job]: continue
+				hit(m,21)
+				if m.life>0 and m.kind!=5:
+					m.wind=0
+					m.rest=maxf(m.rest,.85)
+		1: # Corte atinge o semicírculo à frente do Guerreiro.
+			swing=.22
+			for m in mobs:
+				var offset:=m.pos-hero
+				if m.life>0 and offset.length()<=Classes.SPECIAL_RANGE[job] and offset.dot(facing)>=0:
+					hit(m,24)
+		2: # Rajada atravessa alvos em uma faixa estreita.
+			shot=.18
+			shot_end=hero+facing*Classes.SPECIAL_RANGE[job]
+			special_center=shot_end
+			for m in mobs:
+				var offset:=m.pos-hero
+				var along:=offset.dot(facing)
+				if m.life>0 and along>=0 and along<=Classes.SPECIAL_RANGE[job] and absf(offset.cross(facing))<=Classes.RAJADA_HALF_WIDTH:
+					hit(m,28 if m==target else 18)
+		3: # Emboscar aproxima o Assassino do alvo.
+			hero=hero.move_toward(target.pos,maxf(0.,hero.distance_to(target.pos)-82.))
+			hero=hero.clamp(FIELD_MIN,Vector2(FIELD_MAX.x,BORDER-1.))
+			special_center=hero
+			swing=.22
+			hit(target,36)
+		4: # Pulso detona no alvo e alcança quem estiver ao redor.
+			shot=.18
+			shot_end=target.pos
+			special_center=target.pos
+			for m in mobs:
+				if m.life>0 and m.pos.distance_to(special_center)<=Classes.PULSE_RADIUS:
+					hit(m,32 if m==target else 20)
 
 func update_mob(m:Mob,dt:float):
 	m.flash-=dt
@@ -235,6 +288,7 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 				if m.life>0: m.reset()
 		return
 	swing=maxf(0.,swing-dt)
+	special_time=maxf(0.,special_time-dt)
 	for i in range(impacts.size()-1,-1,-1):
 		impacts[i][2]-=dt
 		if impacts[i][2]<=0: impacts.remove_at(i)
@@ -248,7 +302,7 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 	if evade and dodge<=0: dodge=1.2
 	var rolling:=dodge>.9
 	if axis.length()>.12 and (delay<.1 or rolling): facing=axis.normalized()
-	hero=(hero+axis.limit_length()*dt*(768 if rolling else Classes.SPEED[job])).clamp(Vector2(318,-1490),Vector2(1346,2410))
+	hero=(hero+axis.limit_length()*dt*(768 if rolling else Classes.SPEED[job])).clamp(FIELD_MIN,FIELD_MAX)
 	if safe(): hp=max_hp()
 	if delay<-.6: combo=0
 	if attack and not safe() and not rolling and delay<=0:
@@ -257,7 +311,7 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 		delay=Classes.RECOVERY[job]*(1.92 if combo==3 and job==1 else 1.0)
 		var target:=nearest(Classes.RANGE[job])
 		if target:
-			facing=hero.direction_to(target.pos)
+			face_target(target)
 			if job in [2,4]:
 				shot=.18
 				shot_end=target.pos

@@ -14,3 +14,14 @@ const SPEED := [308,368,390,437,345]
 const DAMAGE := [11,12,18,10,22]
 const RECOVERY := [.39,.25,.6,.17,.82]
 const SPECIAL := ["Impacto","Corte","Rajada","Emboscar","Pulso"]
+const SPECIAL_RANGE := [215,280,710,400,565]
+const SPECIAL_DURATION := .36
+const RAJADA_HALF_WIDTH := 62.
+const PULSE_RADIUS := 210.
+const SPECIAL_HINT := [
+	"Impacto interrompe inimigos comuns.",
+	"Corte acerta os inimigos à sua frente.",
+	"Rajada atravessa inimigos alinhados.",
+	"Emboscar avança e acerta um alvo.",
+	"Pulso explode ao redor do alvo."
+]

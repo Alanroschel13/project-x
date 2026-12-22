@@ -3,7 +3,7 @@ config_version=5
 [application]
 config/name="A Ponte dos Nomes"
 run/main_scene="res://main.tscn"
-config/version="0.14.0"
+config/version="0.15.0"
 config/icon="res://Content/StageArt/Warrior.png"
 
 [display]
