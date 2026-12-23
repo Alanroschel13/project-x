@@ -1,4 +1,6 @@
-# Direção criativa · A Ponte dos Nomes
+# Direção criativa · histórico do projeto
+
+> Direção vigente: [nova fantasia anime 3D](ArtDirection/nova-direcao.md). O usuário rejeitou a temática visual anterior. As etapas abaixo documentam o histórico e não aprovam os modelos antigos como destino final.
 
 ## Etapa 1 · A abertura
 
