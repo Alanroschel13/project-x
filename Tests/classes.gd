@@ -9,6 +9,18 @@ func run():
 	node.story_path="user://prologue_test_%d.cfg"%Time.get_ticks_usec()
 	root.add_child(node)
 	node.set_physics_process(false)
+	assert(node.selecting and node.prologue.visible)
+	node._physics_process(7.6)
+	assert(node.prologue.shot==1)
+	var advance:=InputEventScreenTouch.new()
+	advance.pressed=true
+	advance.position=Vector2(640,410)
+	node._input(advance)
+	assert(node.prologue.shot==2)
+	node._physics_process(8.1)
+	assert(node.selecting and not node.prologue.visible and node.story_seen)
+	var story:=ConfigFile.new()
+	assert(story.load(node.story_path)==OK and story.get_value("opening","freixo_seen")==true)
 	var paths:=[]
 	for i in [1,0,2,3,4]:
 		assert(node.selecting)
@@ -26,17 +38,6 @@ func run():
 			assert(art.find_children("*","Sprite3D",true,false).is_empty())
 		tap.position=Vector2(820,610)
 		node._input(tap)
-		if i==1:
-			assert(node.prologue.visible and node.selecting)
-			node._physics_process(7.6)
-			assert(node.prologue.shot==1)
-			tap.position=Vector2(640,410)
-			node._input(tap)
-			assert(node.prologue.shot==2)
-			node._physics_process(8.1)
-			assert(not node.prologue.visible and node.story_seen and node.view.visible)
-			var story:=ConfigFile.new()
-			assert(story.load(node.story_path)==OK and story.get_value("opening","freixo_seen")==true)
 		var b=node.game
 		assert(not node.selecting and b.job==i and b.hp==b.Classes.HEALTH[i])
 		assert(b.path() not in paths)
@@ -45,7 +46,7 @@ func run():
 			b.mobs[1].pos=b.mobs[0].pos+Vector2(120,0)
 		b.hero=Vector2(655,1450)
 		b.tick(.016,Vector2.ZERO,true,false)
-		assert((b.mobs[0].life<35)==(i in [2,4]))
+		assert((b.mobs[0].life<35)==(i in [2,3,4]))
 		if i==4: assert(b.mobs[1].life==38)
 		b.hero=Vector2(655,1140)
 		b.delay=0
@@ -55,7 +56,7 @@ func run():
 		assert(not b.impacts.is_empty())
 		assert(b.impact_serial>0 and b.impacts.back()[3]==b.mobs[0].kind)
 		assert(b.mobs[0].flash>0. and not b.mobs[0].recoil.is_zero_approx())
-		assert((b.swing>0)==(i in [0,1,3]))
+		assert((b.swing>0)==(i in [0,1]))
 		b.tick(.6,Vector2.ZERO,false,false)
 		assert(b.impacts.is_empty() and b.swing==0)
 		b.hero=b.START
@@ -94,6 +95,9 @@ func run():
 
 func check_class_skills(battle:Script):
 	for job in 5:
+		if job==3:
+			check_support(battle)
+			continue
 		var b=battle.new()
 		b.job=job
 		b.rage=100
@@ -126,3 +130,35 @@ func check_class_skills(battle:Script):
 		empty.mobs.clear()
 		empty.action(0)
 		assert(empty.rage==30 and empty.cooldown[0]==0)
+
+func check_support(battle:Script):
+	var b=battle.new()
+	b.job=3
+	b.hero=Vector2(832,1000)
+	b.hp=20
+	b.rage=100
+	b.mobs.clear()
+	var origin:Vector2=b.hero
+	b.action(0)
+	assert(b.hp==55 and b.guard==2. and b.rage==85)
+	assert(b.cooldown[0]==6. and b.hero==origin and b.special_time>0)
+	b.action(0)
+	assert(b.hp==55 and b.rage==85)
+	b.cooldown[0]=0.
+	b.hp=b.max_hp()-1
+	b.action(0)
+	assert(b.hp==b.max_hp())
+	b.cooldown[0]=0.
+	b.rage=14
+	b.guard=0.
+	b.action(0)
+	assert(b.rage==14 and b.guard==0.)
+	assert("support_" in b.path() and "class3_" not in b.path())
+	b.rage=100
+	b.hp=0
+	b.action(0)
+	assert(b.hp==0 and b.rage==100)
+	b.hp=b.max_hp()
+	b.hero=b.START
+	b.action(0)
+	assert(b.rage==100)

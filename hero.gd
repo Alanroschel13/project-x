@@ -2,8 +2,8 @@ extends Node3D
 
 # Personagem esculpido a partir da arte (Tools/sculpt). O GLB traz as peças e
 # as articulações com os mesmos nomes nas cinco classes; aqui ficam as poses.
-const NAMES:=["tank","warrior","archer","assassin","mage"]
-const MODELS:=[preload("res://Content/Heroes/tank.glb"),preload("res://Content/Heroes/warrior.glb"),preload("res://Content/Heroes/archer.glb"),preload("res://Content/Heroes/assassin.glb"),preload("res://Content/Heroes/mage.glb")]
+const NAMES:=["tank","warrior","archer","support","mage"]
+const MODELS:=[preload("res://Content/Heroes/tank.glb"),preload("res://Content/Heroes/warrior.glb"),preload("res://Content/Heroes/archer.glb"),preload("res://Content/Heroes/mage.glb"),preload("res://Content/Heroes/mage.glb")]
 # Ângulos em graus. A pose parada repete a da ilustração frontal.
 const STAND:=[
 	{arm_r=[30,0,16],elbow_r=[34,0,-14],arm_l=[16,0,-16],elbow_l=[40,0,34],weapon=[0,14,0],head=[2,0,0],leg_r=[0,-14,10],leg_l=[0,14,-10]},
@@ -78,8 +78,8 @@ func _ready():
 	pose(0.,0.,0.,false)
 
 func turn(key:String,extra:=Vector3.ZERO):
-	var a:Array=STAND[job].get(key,[0,0,0])
-	var b:Array=RUN[job].get(key,a)
+	var a:Array=STAND[4 if job==3 else job].get(key,[0,0,0])
+	var b:Array=RUN[4 if job==3 else job].get(key,a)
 	var from:=Quaternion.from_euler(Vector3(a[0],a[1],a[2])*(PI/180.))
 	var to:=Quaternion.from_euler(Vector3(b[0],b[1],b[2])*(PI/180.))
 	rest[key][0].quaternion=from.slerp(to,gait)
@@ -110,10 +110,10 @@ func pose(dt:float,speed:float,attack:float,rolling:bool,roll_progress:=0.,turn_
 	turn("elbow_r",Vector3(.14*absf(stride)+.75*dip,0,0))
 	turn("head")
 	if cut>0.: strike(progress,cut)
-	aim("weapon",0 if job==4 else 1,cut)
+	aim("weapon",0 if job in [3,4] else 1,cut)
 	aim("offhand",0,cut)
 	body.rotation=Vector3(-.25*gait-.82*dip,.19*stride,lean+.066*stride)
-	if job in [1,3]: body.rotation.y+=cut*(.48-progress)*2.
+	if job==1: body.rotation.y+=cut*(.48-progress)*2.
 	elif job==0: body.rotation.x-=.32*cut
 	elif job==2: body.rotation.y-=.4*cut
 	body.position=rest.body[1]+Vector3(.035*stride,.017*breath+.022*gait*cos(TAU*2.*phase),0)
@@ -154,7 +154,7 @@ func aim(key:String,side:int,cut:float):
 	var node:Node3D=rest[key][0]
 	var hand:=(arms[side].basis*elbows[side].basis).orthonormalized()
 	var held:=hand.inverse()*node.basis.orthonormalized()
-	var swung:Basis=held if job in [0,4] else hand.inverse()*Basis.from_euler(Vector3(0,-1.45,0) if side==0 else Vector3(-1.5,0,.1)) if job==2 else Basis.from_euler(Vector3(-1.35,0,0))
+	var swung:Basis=held if job in [0,3,4] else hand.inverse()*Basis.from_euler(Vector3(0,-1.45,0) if side==0 else Vector3(-1.5,0,.1)) if job==2 else Basis.from_euler(Vector3(-1.35,0,0))
 	node.basis=held.slerp(swung,cut)
 
 # Golpe por classe: corte, tiro ou explosão do cajado.
@@ -163,7 +163,7 @@ func strike(progress:float,cut:float):
 		0:
 			arms[1].rotation=arms[1].rotation.lerp(Vector3(1.5,.1,-.25),cut)
 			elbows[1].rotation=elbows[1].rotation.lerp(Vector3(.05,0,0),cut)
-		1,3:
+		1:
 			var raise:=sin(PI*clampf(progress*2.,0,1))*(1. if progress<.5 else 0.)
 			arms[1].rotation=arms[1].rotation.lerp(Vector3(1.5+.9*raise,(.5-progress)*1.9,.1),cut)
 			elbows[1].rotation=elbows[1].rotation.lerp(Vector3(.25,0,0),cut)
@@ -173,6 +173,6 @@ func strike(progress:float,cut:float):
 			elbows[0].rotation=elbows[0].rotation.lerp(Vector3(.1,0,0),cut)
 			arms[1].rotation=arms[1].rotation.lerp(Vector3(.75,-.2,.25),cut)
 			elbows[1].rotation=elbows[1].rotation.lerp(Vector3(1.05,0,-.35),cut)
-		4:
+		3,4:
 			arms[1].rotation.x+=.8*cut
 			arms[0].rotation.x+=.9*cut

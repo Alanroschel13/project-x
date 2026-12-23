@@ -11,7 +11,7 @@ const PAD := Vector2(145,584)
 const SKILLS := ["Corte","Guarda","Cura","Ruptura"]
 const Classes=preload("res://classes.gd")
 const PARTY=preload("res://Content/StageArt/Party.png")
-const FACES=[Vector2(219,282),Vector2(909,289),Vector2(558,303),Vector2(1239,313),Vector2(1548,292)]
+const FACES=[Vector2(219,282),Vector2(909,289),Vector2(558,303),Vector2(1548,292),Vector2(1548,292)]
 const TRAINING_BUTTON:=Rect2(785,13,82,40)
 const PROLOGUE_BUTTON:=Rect2(1031,16,158,41)
 var prologue:=preload("res://prologue.gd").new()
@@ -40,6 +40,7 @@ func _ready() -> void:
 	if story.load(story_path)==OK:
 		story_seen=story.get_value("opening","freixo_seen",false)==true
 	view.preview(angle,0)
+	if not story_seen: begin_prologue(false)
 	Engine.max_fps=60
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
@@ -240,6 +241,8 @@ func pick(i:int):
 	view.choose(selection)
 
 func enter():
+	prologue.hide()
+	view.show()
 	if game.job!=selection:
 		var next:=Battle.new()
 		next.folder=game.folder
@@ -305,7 +308,8 @@ func draw_select():
 	panel(PROLOGUE_BUTTON,INK,GOLD,9)
 	label(1031,43,158,"Ver prólogo",18,GOLD)
 	label(713,76,501,"A  P O N T E  D O S  N O M E S",17,GOLD)
-	label(710,140,504,"Escolha sua classe",39)
+	label(710,130,504,"Escolha seu caminho",36)
+	label(710,164,504,"Freixo caiu. Como você vai lutar por ela?",18,GOLD)
 	for i in 5:
 		var y:=191+62*i
 		var chosen:=i==selection
@@ -316,7 +320,7 @@ func draw_select():
 	label(695,526,552,Classes.TRAIT[selection],18)
 	label(695,555,552,Classes.SPECIAL_HINT[selection],17,accent)
 	panel(Rect2(744,584,445,75),GOLD,Color("ffe7a2"),13)
-	label(744,632,445,"Entrar na vila",26,INK)
+	label(744,632,445,"Seguir este caminho",26,INK)
 	panel(Rect2(130,615,430,82),Color("0a192be8"),accent,14)
 	label(130,649,430,Classes.WEAPON[selection],23,accent)
 	label(130,679,430,"%d PV   ·   Arraste para girar"%Classes.HEALTH[selection],17)

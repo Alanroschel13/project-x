@@ -10,9 +10,9 @@ const ART:=[
 	preload("res://Content/Prologue/ruinas.webp")
 ]
 const SHOTS:=[
-	[7.5,"Freixo","No coração da floresta, o sino de Freixo guardava os nomes","de todos que voltavam para casa."],
+	[7.5,"Freixo","Você cresceu em Freixo. Seu sino guardava os nomes","de todos que voltavam para casa."],
 	[8.0,"Veyr, o Rei Sem Nome","Veyr veio buscar o sino. Arrancou-o das raízes","e deixou Freixo soterrada sob as próprias pedras."],
-	[8.0,"O último toque","Você escapou com o badalo. Na Vila dos Sinos,","os sobreviventes esperam que você reencontre o sino."]
+	[8.0,"O último toque","Você escapou com o badalo. Na Vila dos Sinos,","você escolhe um caminho para lutar por sua terra."]
 ]
 const LIGHT:=Color("f0e4c8")
 const GOLD:=Color("f3c67f")

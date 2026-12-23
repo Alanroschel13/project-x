@@ -63,7 +63,7 @@ func power() -> int:
 	return rank()-1 + blade*3
 
 func path() -> String:
-	return folder + ("" if job==1 else "class%d_"%job) + str(slot) + ".cfg"
+	return folder + ("" if job==1 else "support_" if job==3 else "class%d_"%job) + str(slot) + ".cfg"
 
 func load_slot(n:int) -> void:
 	if dirty or not safe() or n < 1 or n > 3:
@@ -229,10 +229,10 @@ func action(i:int):
 	if not active() or safe() or i<0 or i>3: return
 	if cooldown[i]>0 or rage<COST[i] or is_evading(): return
 	var target:=nearest(Classes.SPECIAL_RANGE[job] if i==0 else 200)
-	if (i==0 or i==3) and not target: return
+	if (i==0 and job!=3 or i==3) and not target: return
 	if i==2 and hp==max_hp(): return
 	rage-=COST[i]
-	cooldown[i]=CD[i]
+	cooldown[i]=6. if i==0 and job==3 else CD[i]
 	effect_skill=i
 	effect_time=.36
 	match i:
@@ -252,7 +252,7 @@ func face_target(target:Mob):
 	if direction!=Vector2.ZERO: facing=direction
 
 func use_class_skill(target:Mob):
-	face_target(target)
+	if target: face_target(target)
 	delay=.36
 	special_time=Classes.SPECIAL_DURATION
 	special_center=hero
@@ -279,12 +279,11 @@ func use_class_skill(target:Mob):
 				var along:=offset.dot(facing)
 				if m.life>0 and along>=0 and along<=Classes.SPECIAL_RANGE[job] and absf(offset.cross(facing))<=Classes.RAJADA_HALF_WIDTH:
 					hit(m,28 if m==target else 18)
-		3: # Emboscar aproxima o Assassino do alvo.
-			hero=hero.move_toward(target.pos,maxf(0.,hero.distance_to(target.pos)-82.))
-			hero=hero.clamp(FIELD_MIN,Vector2(FIELD_MAX.x,BORDER-1.))
-			special_center=hero
-			swing=.22
-			hit(target,36)
+		3: # Amparo funciona mesmo sem alvo hostil.
+			hp=mini(max_hp(),hp+35)
+			guard=maxf(guard,2.)
+			message="Amparo · vida restaurada e proteção por 2 s"
+			notice=2.
 		4: # Pulso detona no alvo e alcança quem estiver ao redor.
 			shoot(target.pos)
 			special_center=target.pos
@@ -390,12 +389,12 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 	if delay<-.6: combo=0
 	if attack and not safe() and not rolling and delay<=0:
 		combo=combo%3+1
-		if job in [0,1,3]: swing=.22
+		if job in [0,1]: swing=.22
 		delay=Classes.RECOVERY[job]*(1.92 if combo==3 and job==1 else 1.0)
 		var target:=nearest(Classes.RANGE[job])
 		if target:
 			face_target(target)
-			if job in [2,4]:
+			if job in [2,3,4]:
 				shoot(target.pos)
 			if job==4:
 				for victim in mobs:

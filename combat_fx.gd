@@ -1,7 +1,7 @@
 extends MeshInstance3D
 
 const Battle=preload("res://battle.gd")
-const PALETTES:=[Color("ffb14b"),Color("ffb84f"),Color("99e981"),Color("c68bff"),Color("64eafd")]
+const PALETTES:=[Color("ffb14b"),Color("ffb84f"),Color("99e981"),Color("a0ffbb"),Color("64eafd")]
 const HEIGHT:=[0.,.72,1.04,1.31,1.25,1.72]
 var effect_mesh:=ImmediateMesh.new()
 var sound_bank:Array[AudioStreamWAV]=[]
@@ -61,6 +61,9 @@ func present(b:Battle,cam:Camera3D):
 		var age:=1.-b.special_time/b.Classes.SPECIAL_DURATION
 		var radius:float=[2.15,0.,0.,1.22,2.1][b.job]
 		outline(point(b.special_center,.05),lerpf(.35,radius,age),.17*(1.-age)+.025,Color(tint,.92*(1.-age)))
+	if class_area and b.job==3:
+		var age:=1.-b.special_time/b.Classes.SPECIAL_DURATION
+		impact(point(b.hero,.6+age),age,tint,false)
 	if shared_area:
 		var age:=1.-b.effect_time/.36
 		var center:=point(b.hero,.05)
