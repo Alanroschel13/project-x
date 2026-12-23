@@ -1,8 +1,13 @@
 # Nova direção — fantasia anime 3D
 
-## Estado e prioridade
+## Dois protagonistas e cinco caminhos
 
-Proposta visual em desenvolvimento, posterior à correção do usuário. Substitui a direção artística dos modelos de Party.png e o ajuste de proporções 0.22.0 como destino final. O protótipo executável permanece uma base técnica; não é evidência de que a nova arte já está implementada.
+A direção anime foi aprovada. O jogador escolhe homem ou mulher antes do ataque. Após a destruição da vila, o sobrevivente escolhido pode seguir qualquer um dos cinco caminhos. A identidade permanece a mesma durante toda a jornada.
+
+- [Protagonista masculino](Concepts/homem.png) com cabelo prateado curto e olhos castanho-avermelhados, inspirado no Warrior da primeira prancha.
+- [Protagonista feminina](Concepts/mulher.png) com olhos verdes e cabelo castanho preso em rabo de cavalo alto, inspirada na Archer da primeira prancha.
+
+As duas bases são propostas visuais. O rosto, a pele, o cabelo, a altura e as proporções ficam vinculados ao protagonista. Cada classe equipa traje, arma e efeitos próprios. Preservar a mesma cabeça e o mesmo corpo 3D ao testar as cinco classes. A classe define os atributos e habilidades para ambas as aparências. A prévia em [caminhos.html](caminhos.html) compara ilustrações. A implementação 3D ainda está pendente.
 
 ## Decisões do usuário
 
@@ -12,11 +17,7 @@ Proposta visual em desenvolvimento, posterior à correção do usuário. Substit
 - O protagonista já vive neste mundo. Sua vila florestal é atacada pelo antagonista principal, iniciando sua jornada e escolha de caminho.
 - Uma pergunta de direção criativa por vez, seguida de consolidação e trabalho concreto.
 
-## Concept produzido
-
-![Proposta original dos cinco caminhos](Concepts/caminhos-anime-v1.png)
-
-Imagem conceitual gerada nesta etapa. Não é screenshot nem modelo 3D. A imagem é a referência visual da proposta; a avaliação do usuário ainda está pendente.
+A [primeira prancha](Concepts/caminhos-anime-v1.png) orienta os equipamentos. As duas pranchas atuais definem a continuidade visual.
 
 ## Proposta artística desta etapa
 
@@ -31,17 +32,17 @@ A temática de sinos, o nome A Ponte dos Nomes, Freixo, Veyr e a busca pelo bada
 | Tank | Ombros fortes, peito protegido, pernas articuladas | Prata fosca, azul glaciar, tecido branco | Escudo angular com núcleo circular e lança curta | Planos de luz azul que se fecham como barreiras |
 | Archer | Corpo ágil, ombros livres, casaco assimétrico | Verde jade, creme, pequenos detalhes de cobre | Arco recurvo de lâminas vegetais e aljava compacta | Trilhas verdes finas e rajadas de vento |
 | Warrior | Postura firme, armadura leve e cintura definida | Grafite, vermelho coral, aço claro | Espada longa com guarda bifurcada | Arcos de energia coral seguindo a lâmina |
-| Support | Silhueta aberta, mangas leves, vestes em camadas | Marfim, turquesa, ouro suave | Foco flutuante formado por três pétalas metálicas | Ondas concêntricas e partículas suaves de restauração |
+| Support | Silhueta aberta, mangas leves, vestes em camadas | Marfim, turquesa, ouro suave | Foco flutuante formado por quatro pétalas metálicas | Ondas concêntricas e partículas suaves de restauração |
 | Magician | Casaco longo dividido, linhas verticais | Índigo, violeta, detalhes prateados | Cajado com dois aros assimétricos em torno de um cristal | Geometria arcana violeta e projéteis luminosos |
 
-Estas escolhas são propostas para avaliação, incluindo rostos, cabelo e apresentação dos personagens. Não implicam um sistema de customização já implementado.
+Validar as dez combinações na seleção, na exploração e após recarregar o perfil.
 
 ## Próxima implementação após a revisão visual
 
 1. Converter o personagem de referência aprovado em folha frontal, lateral e traseira com mesma anatomia e equipamento.
 2. Produzir um novo modelo 3D de Warrior com malha, UV, textura e rig próprios para validar o pipeline.
 3. Validar idle, caminhada, corrida, giro, ataque, reação e esquiva na câmera real.
-4. Repetir o pipeline nas quatro classes restantes. Support precisa de modelo próprio.
+4. Adaptar os cinco conjuntos de equipamento aos dois corpos, incluindo o foco flutuante de Support.
 5. Reconstruir um trecho de vila coerente com o personagem aprovado antes de ampliar o mapa.
 
 ## Critérios verificáveis
@@ -53,9 +54,9 @@ Estas escolhas são propostas para avaliação, incluindo rostos, cabelo e apres
 - Cenário e personagem avaliados juntos em uma captura real antes da expansão de conteúdo.
 - Desempenho Android medido em aparelho Mali e Adreno antes de declarar meta de FPS atingida.
 
-## Handoff desta etapa
+## Handoff
 
-Entrada recebida: rejeição da temática antiga e pedido de nova direção baseada nos personagens enviados.
-Entregável: especificação visual e proposta de concept dos cinco caminhos.
-Riscos/bloqueios: nova modelagem, animações e cenário ainda não produzidos; concept depende de revisão visual.
-Aprovação para próxima etapa: pendente da avaliação da nova proposta, sem bloquear a organização dos arquivos e contratos.
+- Entrada recebida — direção aprovada com dois protagonistas fixos.
+- Entregável — duas pranchas e uma prévia interativa com dez combinações.
+- Riscos e bloqueios — as malhas, os equipamentos e o fluxo de escolha ainda precisam ser integrados ao jogo.
+- Aprovação para próxima etapa — estilo confirmado. Os rostos específicos são propostas desta rodada.

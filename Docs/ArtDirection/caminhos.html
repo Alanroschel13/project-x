@@ -1,0 +1,38 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinco caminhos</title>
+<style>
+body{margin:0;background:#102032;color:#fdf1d5;text-align:center;font:16px system-ui}
+main{max-width:1100px;margin:auto;padding:16px 6px}
+h1{font:clamp(26px,4vw,42px) Georgia;margin:10px}
+small{color:#accacb;letter-spacing:3px}
+button{font:inherit;color:inherit;background:#20374c;border:1px solid #637886;border-radius:8px;padding:10px;margin:3px;cursor:pointer}
+button[aria-pressed=true]{background:#f4d599;color:#112638;border-color:#ffedc6}
+figure{margin:12px auto;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:1672/790}
+img{display:block;width:100%}
+figure.single{width:min(100%,32vh);aspect-ratio:400/790}
+.single img{width:418%;position:absolute;left:var(--offset)}
+p{margin:10px;color:#cbdcde}
+</style>
+<main><small>ESTUDO VISUAL</small><h1>Cinco caminhos</h1>
+<div id="people"><button>Homem</button><button>Mulher</button></div>
+<figure><img src="Concepts/homem.png" alt="Trajes dos cinco caminhos"></figure>
+<div id="jobs"><button>Tank</button><button>Archer</button><button>Warrior</button><button>Support</button><button>Magician</button><button>Ver todos</button></div>
+<p aria-live="polite"></p></main>
+<script>
+const art=document.querySelector('img'),frame=art.parentElement;
+const sheets=['Concepts/homem.png','Concepts/mulher.png'];
+let person=0,job=innerWidth<680?2:5;
+function show(){
+ for(const [id,index] of [['people',person],['jobs',job]]){
+  Array.from(document.getElementById(id).children).forEach((b,i)=>{
+   b.setAttribute('aria-pressed',i===index);
+   b.onclick=()=>{if(id==='people')person=i;else job=i;show()}
+  })
+ }
+ art.src=sheets[person];
+ frame.classList.toggle('single',job!==5);
+ frame.style.setProperty('--offset',-[0,320,633,934,1272,0][job]/4+'%');
+ document.querySelector('p').textContent=['Lança e escudo · Defesa','Arco · Precisão','Espada longa · Combate direto','Foco de luz · Cura e proteção','Cajado · Magia em área','Tank · Archer · Warrior · Support · Magician'][job];
+}
+show()
+</script></html>
