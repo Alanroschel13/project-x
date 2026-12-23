@@ -42,14 +42,14 @@ func _ready():
 	cam.fov=61
 	cam.current=true
 	ring(shield,.75,Color("52fced"))
-	var strip:=BoxMesh.new()
-	strip.size=Vector3(10.6,.02,.07)
+	var threshold:=BoxMesh.new()
+	threshold.size=Vector3(6.75,.025,.115)
 	var paint:=StandardMaterial3D.new()
-	paint.albedo_color=Color("56ffe2")
-	paint.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	strip.material=paint
-	line.mesh=strip
-	line.position=Vector3(0,.02,(preload("res://battle.gd").BORDER-460)/100)
+	paint.albedo_color=Color("bda879")
+	paint.roughness=.8
+	threshold.material=paint
+	line.mesh=threshold
+	line.position=Vector3(0,.016,(preload("res://battle.gd").BORDER-460)/100)
 	add_child(line)
 
 func spawn(n:int):

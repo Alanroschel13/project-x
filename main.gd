@@ -189,7 +189,7 @@ func _draw() -> void:
 		label(320,140,640,"Confira o perfil de salvamento",21,RED)
 	elif game.notice>0 or game.safe():
 		panel(Rect2(407,645,466,46),Color("0b1726dd"))
-		label(407,675,466,game.message if game.notice>0 else "Atravesse a linha verde para explorar",19,GOLD)
+		label(407,675,466,game.message if game.notice>0 else "Siga pela estrada para explorar",19,GOLD)
 	for i in view.labels.size():
 		var tag=view.labels[i]
 		if not view.actors[i].visible or not tag.get_meta("show",false) or view.cam.is_position_behind(tag.position): continue
