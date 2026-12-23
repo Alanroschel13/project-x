@@ -13,6 +13,11 @@ const Classes=preload("res://classes.gd")
 const PARTY=preload("res://Content/StageArt/Party.png")
 const FACES=[Vector2(219,282),Vector2(909,289),Vector2(558,303),Vector2(1239,313),Vector2(1548,292)]
 const TRAINING_BUTTON:=Rect2(785,13,82,40)
+const PROLOGUE_BUTTON:=Rect2(1031,16,158,41)
+var prologue:=preload("res://prologue.gd").new()
+var story_path:="user://aether_story.cfg"
+var story_seen:=false
+var enter_after_prologue:=false
 var campaign:Battle
 var selecting:=true
 var selection:=1
@@ -27,6 +32,13 @@ var evading := false
 func _ready() -> void:
 	game.load_slot(1)
 	add_child(view)
+	add_child(prologue)
+	prologue.z_index=10
+	prologue.hide()
+	prologue.finished.connect(finish_prologue)
+	var story:=ConfigFile.new()
+	if story.load(story_path)==OK:
+		story_seen=story.get_value("opening","freixo_seen",false)==true
 	view.preview(angle,0)
 	Engine.max_fps=60
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -64,6 +76,9 @@ func toggle_training():
 	queue_redraw()
 
 func _input(event:InputEvent) -> void:
+	if prologue.visible:
+		prologue.handle(event)
+		return
 	if selecting:
 		select_input(event)
 		return
@@ -101,6 +116,9 @@ func _notification(what:int) -> void:
 		fingers.clear()
 
 func _physics_process(dt:float) -> void:
+	if prologue.visible:
+		prologue.tick(dt)
+		return
 	if selecting:
 		view.preview(angle,dt)
 		queue_redraw()
@@ -233,21 +251,50 @@ func enter():
 	view.sync(game,0.)
 	selecting=false
 
+func begin_prologue(enter_game:bool):
+	enter_after_prologue=enter_game
+	fingers.clear()
+	view.hide()
+	prologue.start()
+
+func finish_prologue():
+	view.show()
+	if not story_seen:
+		story_seen=true
+		var story:=ConfigFile.new()
+		story.set_value("opening","freixo_seen",true)
+		if story.save(story_path)!=OK:
+			push_warning("Não foi possível salvar a preferência do prólogo.")
+	if enter_after_prologue:
+		enter()
+		game.message="Os sobreviventes encontraram abrigo aqui."
+		game.notice=5.
+	queue_redraw()
+
+func start_campaign():
+	if story_seen: enter()
+	else: begin_prologue(true)
+
 func select_input(event:InputEvent):
 	if event is InputEventScreenDrag and event.position.x<700:
 		angle+=event.relative.x*.01
 	elif event is InputEventScreenTouch and event.pressed:
+		if PROLOGUE_BUTTON.has_point(event.position):
+			begin_prologue(false)
+			return
 		for i in 5:
 			if Rect2(746,191+i*62,445,55).has_point(event.position): pick(i)
-		if Rect2(744,584,445,75).has_point(event.position): enter()
+		if Rect2(744,584,445,75).has_point(event.position): start_campaign()
 	elif event is InputEventKey and event.pressed:
 		match event.keycode:
 			KEY_UP,KEY_LEFT: pick(selection-1)
 			KEY_DOWN,KEY_RIGHT: pick(selection+1)
+			KEY_P:
+				if not event.echo: begin_prologue(false)
 			KEY_Q: angle-=.15
 			KEY_E: angle+=.15
 			KEY_ENTER,KEY_SPACE:
-				if not event.echo: enter()
+				if not event.echo: start_campaign()
 			_:
 				if event.keycode>=KEY_1 and event.keycode<=KEY_5: pick(event.keycode-KEY_1)
 
@@ -255,6 +302,8 @@ func draw_select():
 	var accent:Color=Classes.TRIM[selection]
 	draw_rect(Rect2(682,0,598,720),Color("081725f4"))
 	draw_rect(Rect2(682,0,3,720),accent)
+	panel(PROLOGUE_BUTTON,INK,GOLD,9)
+	label(1031,43,158,"Ver prólogo",18,GOLD)
 	label(713,76,501,"A  P O N T E  D O S  N O M E S",17,GOLD)
 	label(710,140,504,"Escolha sua classe",39)
 	for i in 5:

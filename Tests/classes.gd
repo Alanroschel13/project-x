@@ -6,6 +6,7 @@ func _initialize():
 func run():
 	var node=load("res://main.tscn").instantiate()
 	node.game.folder="user://class_test_%d_"%Time.get_ticks_usec()
+	node.story_path="user://prologue_test_%d.cfg"%Time.get_ticks_usec()
 	root.add_child(node)
 	node.set_physics_process(false)
 	var paths:=[]
@@ -25,6 +26,17 @@ func run():
 			assert(art.find_children("*","Sprite3D",true,false).is_empty())
 		tap.position=Vector2(820,610)
 		node._input(tap)
+		if i==1:
+			assert(node.prologue.visible and node.selecting)
+			node._physics_process(7.6)
+			assert(node.prologue.shot==1)
+			tap.position=Vector2(640,410)
+			node._input(tap)
+			assert(node.prologue.shot==2)
+			node._physics_process(8.1)
+			assert(not node.prologue.visible and node.story_seen and node.view.visible)
+			var story:=ConfigFile.new()
+			assert(story.load(node.story_path)==OK and story.get_value("opening","freixo_seen")==true)
 		var b=node.game
 		assert(not node.selecting and b.job==i and b.hp==b.Classes.HEALTH[i])
 		assert(b.path() not in paths)
@@ -67,7 +79,16 @@ func run():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(b.path()))
 	assert(paths[0].ends_with("_1.cfg"))
 	check_class_skills(node.Battle)
-	print("PASS: seleção por toque, 5 classes, alcance e perfis separados")
+	var replay_touch:=InputEventScreenTouch.new()
+	replay_touch.pressed=true
+	replay_touch.position=node.PROLOGUE_BUTTON.get_center()
+	node._input(replay_touch)
+	assert(node.selecting and node.prologue.visible and node.prologue.shot==0)
+	replay_touch.position=node.prologue.SKIP.get_center()
+	node._input(replay_touch)
+	assert(node.selecting and not node.prologue.visible and node.view.visible)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(node.story_path))
+	print("PASS: prólogo, salto por toque, 5 classes, alcance e perfis separados")
 	quit()
 
 
