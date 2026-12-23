@@ -32,6 +32,17 @@ func run():
 	var story:=ConfigFile.new()
 	assert(story.load(node.story_path)==OK and story.get_value("opening","freixo_seen")==true)
 	assert(story.get_value("opening","villager")==1)
+	var initial=node.selection
+	choice.position=node.GALLERY_BUTTON.get_center()
+	node._input(choice)
+	assert(node.enemy_page==0 and not node.view.visible)
+	for i in 5:
+		choice.position=node.gallery_tab(i).get_center()
+		node._input(choice)
+		assert(node.enemy_page==i and node.selecting)
+	choice.position=node.BACK_BUTTON.get_center()
+	node._input(choice)
+	assert(node.enemy_page==-1 and node.view.visible and node.selection==initial and node.villager==1)
 	var paths:=[]
 	for i in [1,0,2,3,4]:
 		assert(node.selecting)

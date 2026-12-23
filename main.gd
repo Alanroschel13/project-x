@@ -20,6 +20,16 @@ var show_model:=false
 const CHANGE:=Rect2(746,16,202,41)
 var villager:=0
 var choosing_origin:=true
+const GALLERY_BUTTON:=Rect2(492,16,165,48)
+const BACK_BUTTON:=Rect2(1050,30,180,58)
+const ENEMIES:=[
+	["Veyr","O regente","Uma nota do diapasão deu início ao cerco.","Foi ele quem arrancou o sino de Freixo.",Rect2(586,0,480,480)],
+	["Brasa","A fera da paliçada","As escamas guardavam brasas vivas.","A fera se enrolou e atravessou a paliçada.",Rect2(0,110,392,392)],
+	["Sir Oren","O guardião da ponte","Atrás da máscara de coruja, dois olhos azuis.","Um golpe do martelo cortou a rota de fuga.",Rect2(322,95,315,315)],
+	["Mael","A alquimista","Seus frascos flutuavam sobre o mercado.","Quando se partiram, os telhados arderam.",Rect2(1030,122,352,352)],
+	["Nerez","O oráculo de porcelana","Mariposas verdes anunciaram a névoa.","Em instantes, as ruas sumiram de vista.",Rect2(1350,118,320,320)]
+]
+var enemy_page:=-1
 const TRAINING_BUTTON:=Rect2(785,13,82,40)
 const PROLOGUE_BUTTON:=Rect2(1031,16,158,41)
 var prologue:=preload("res://prologue.gd").new()
@@ -138,7 +148,7 @@ func _physics_process(dt:float) -> void:
 	if prologue.visible:
 		prologue.tick(dt)
 		return
-	if choosing_origin: return
+	if choosing_origin or enemy_page>=0: return
 	if selecting:
 		view.preview(angle,dt)
 		queue_redraw()
@@ -307,7 +317,29 @@ func finish_prologue():
 			push_warning("Não foi possível salvar a preferência do prólogo.")
 	queue_redraw()
 
+func gallery_tab(i:int) -> Rect2:
+	return Rect2(50+i*238,585,222,84)
+
+func open_enemy(index:int):
+	enemy_page=index
+	view.visible=index<0
+	queue_redraw()
+
 func select_input(event:InputEvent):
+	if enemy_page>=0:
+		if event is InputEventScreenTouch and event.pressed:
+			if BACK_BUTTON.has_point(event.position): open_enemy(-1)
+			for i in ENEMIES.size():
+				if gallery_tab(i).has_point(event.position): open_enemy(i)
+		elif event is InputEventKey and event.pressed and not event.echo:
+			match event.keycode:
+				KEY_ESCAPE,KEY_G: open_enemy(-1)
+				KEY_LEFT: open_enemy(posmod(enemy_page-1,ENEMIES.size()))
+				KEY_RIGHT: open_enemy(posmod(enemy_page+1,ENEMIES.size()))
+		return
+	if (event is InputEventScreenTouch and event.pressed and GALLERY_BUTTON.has_point(event.position)) or (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_G):
+		open_enemy(0)
+		return
 	if event is InputEventScreenDrag and event.position.x<700:
 		show_model=true
 		angle+=event.relative.x*.01
@@ -339,7 +371,30 @@ func select_input(event:InputEvent):
 			_:
 				if event.keycode>=KEY_1 and event.keycode<=KEY_5: pick(event.keycode-KEY_1)
 
+func draw_gallery():
+	var entry:Array=ENEMIES[enemy_page]
+	draw_texture_rect(prologue.HOST,Rect2(0,0,1280,720),false)
+	draw_rect(Rect2(0,0,1280,720),Color("080f1aeb"))
+	panel(BACK_BUTTON,INK,GOLD,12)
+	label(1050,67,180,"Voltar",22,GOLD)
+	panel(Rect2(52,66,466,466),INK,GOLD,4)
+	draw_texture_rect_region(prologue.HOST,Rect2(56,70,458,458),entry[4])
+	label(540,166,690,"O   C E R C O   D E   F R E I X O",18,GOLD)
+	label(540,268,690,entry[0],64)
+	label(540,314,690,entry[1],28,GOLD)
+	label(540,400,690,entry[2],23)
+	label(540,439,690,entry[3],23)
+	for i in ENEMIES.size():
+		var tab:=gallery_tab(i)
+		var active:=i==enemy_page
+		panel(tab,GOLD if active else INK,GOLD if active else Color("516070"),12)
+		draw_texture_rect_region(prologue.HOST,Rect2(tab.position+Vector2(10,10),Vector2(64,64)),ENEMIES[i][4])
+		label(tab.position.x+75,634,140,ENEMIES[i][0],21,INK if active else Color.WHITE)
+
 func draw_select():
+	if enemy_page>=0:
+		draw_gallery()
+		return
 	var accent:Color=Classes.TRIM[selection]
 	draw_rect(Rect2(682,0,598,720),Color("081725f4"))
 	draw_rect(Rect2(682,0,3,720),accent)
@@ -369,6 +424,8 @@ func draw_select():
 		var target:=Rect2(341-width*.39,4,width*.78,785*.78)
 		draw_texture_rect_region(OUTFITS[villager],target,Rect2(edges[column],0,width,785))
 		draw_rect(target,accent,false,2)
+	panel(GALLERY_BUTTON,INK,GOLD,10)
+	label(492,47,165,"Antagonistas",18,GOLD)
 	panel(PREVIEW_MODE,INK,GOLD,10)
 	label(18,44,185,"Ver ilustração" if show_model else "Ver modelo 3D",18,GOLD)
 	panel(Rect2(130,615,430,82),Color("0a192be8"),accent,14)

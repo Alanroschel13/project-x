@@ -53,3 +53,9 @@ As referências orientam a hierarquia e o clima do ataque. Criar desenhos própr
 | Nerez | O oráculo de porcelana libera névoa e mariposas luminosas |
 
 A [ilustração do cerco](../Content/Prologue/generais.png) aparece em três enquadramentos no prólogo de 35 segundos. Os cinco antagonistas aparecem na narrativa. Os encontros de combate ainda precisam ser desenvolvidos.
+
+## Galeria de antagonistas · 0.26.0
+
+A resposta foi interpretada como aprovação do visual original da versão 0.25.0. Preservar a direção atual de Veyr, Brasa, Sir Oren, Mael e Nerez. A motivação de Veyr ainda está em aberto.
+
+Na escolha de classe, Antagonistas abre cinco fichas ilustradas. Voltar preserva a seleção. No teclado, G abre e fecha a galeria e as setas laterais percorrem as fichas. Os retratos reutilizam a arte do prólogo.
