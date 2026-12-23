@@ -41,6 +41,8 @@ func run():
 		b.tick(.016,Vector2.ZERO,true,false)
 		assert(b.mobs[0].life<old)
 		assert(not b.impacts.is_empty())
+		assert(b.impact_serial>0 and b.impacts.back()[3]==b.mobs[0].kind)
+		assert(b.mobs[0].flash>0. and not b.mobs[0].recoil.is_zero_approx())
 		assert((b.swing>0)==(i in [0,1,3]))
 		b.tick(.6,Vector2.ZERO,false,false)
 		assert(b.impacts.is_empty() and b.swing==0)

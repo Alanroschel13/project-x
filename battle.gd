@@ -3,10 +3,19 @@ extends RefCounted
 const Classes=preload("res://classes.gd")
 var job:=1
 var training:=false
+const IMPACT_LIFE:=.56
+const RECOIL_TIME:=.22
+const SHOT_LIFE:=.18
 var impacts:Array=[]
+var impact_serial:=0
+var received_serial:=0
+var hurt_time:=0.
+var shot_start:=Vector2.ZERO
 var swing:=0.0
 var special_time:=0.0
 var special_center:=Vector2.ZERO
+var effect_skill:=-1
+var effect_time:=0.
 var shot:=0.0
 var shot_end:=Vector2.ZERO
 const HP := [0,35,50,40,85,150]
@@ -109,6 +118,7 @@ class Mob:
 	var rest:=0.0
 	var respawn:=0.0
 	var flash:=0.0
+	var recoil:=Vector2.ZERO
 	func _init(k:int,p:Vector2):
 		kind=k
 		home=p
@@ -160,10 +170,21 @@ func nearest(radius:float) -> Mob:
 			best=m
 	return best
 
+func shoot(destination:Vector2):
+	shot=SHOT_LIFE
+	shot_start=hero
+	shot_end=destination
+
 func hit(m:Mob,amount:int):
-	impacts.append([m.pos,mini(m.life,amount+power()),.56])
-	m.life=maxi(0,m.life-amount-power())
-	m.flash=.14
+	if m.life<=0: return
+	var damage:=mini(m.life,amount+power())
+	if damage<=0: return
+	impacts.append([m.pos,damage,IMPACT_LIFE,m.kind,special_time>0.])
+	impact_serial+=1
+	m.life-=damage
+	m.flash=RECOIL_TIME
+	m.recoil=hero.direction_to(m.pos)
+	if m.recoil.is_zero_approx(): m.recoil=facing
 	m.chasing=true
 	m.returning=false
 	if not m.life:
@@ -194,6 +215,7 @@ func equipment(i:int):
 			ground_speed=0.
 			notice=0
 			special_time=0
+			effect_time=0
 			shot=0
 			swing=0
 			impacts.clear()
@@ -211,11 +233,15 @@ func action(i:int):
 	if i==2 and hp==max_hp(): return
 	rage-=COST[i]
 	cooldown[i]=CD[i]
+	effect_skill=i
+	effect_time=.36
 	match i:
 		0: use_class_skill(target)
 		3:
 			face_target(target)
 			delay=.32
+			special_time=Classes.SPECIAL_DURATION
+			special_center=hero
 			for m in mobs:
 				if m.life>0 and m.pos.distance_to(hero)<=200: hit(m,55)
 		1: guard=1.5
@@ -246,8 +272,7 @@ func use_class_skill(target:Mob):
 				if m.life>0 and offset.length()<=Classes.SPECIAL_RANGE[job] and offset.dot(facing)>=0:
 					hit(m,24)
 		2: # Rajada atravessa alvos em uma faixa estreita.
-			shot=.18
-			shot_end=hero+facing*Classes.SPECIAL_RANGE[job]
+			shoot(hero+facing*Classes.SPECIAL_RANGE[job])
 			special_center=shot_end
 			for m in mobs:
 				var offset:=m.pos-hero
@@ -261,8 +286,7 @@ func use_class_skill(target:Mob):
 			swing=.22
 			hit(target,36)
 		4: # Pulso detona no alvo e alcança quem estiver ao redor.
-			shot=.18
-			shot_end=target.pos
+			shoot(target.pos)
 			special_center=target.pos
 			for m in mobs:
 				if m.life>0 and m.pos.distance_to(special_center)<=Classes.PULSE_RADIUS:
@@ -301,6 +325,8 @@ func update_mob(m:Mob,dt:float):
 		if m.wind<=0:
 			if dist<=152 and not is_evading() and guard<=0:
 				hp=maxi(0,hp-(35 if furious else (28 if m.kind==4 else 20)))
+				hurt_time=.23
+				received_serial+=1
 			m.rest=.6 if furious else 1.25
 	elif dist>111:
 		m.pos=m.pos.move_toward(hero,dt*(240 if furious else (264 if m.kind==3 else 152)))
@@ -312,7 +338,11 @@ func update_mob(m:Mob,dt:float):
 
 func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 	ground_speed=0.
+	hurt_time=maxf(0.,hurt_time-dt)
 	if blocked: return
+	for i in range(impacts.size()-1,-1,-1):
+		impacts[i][2]-=dt
+		if impacts[i][2]<=0: impacts.remove_at(i)
 	if hp==0:
 		move_velocity=Vector2.ZERO
 		revive-=dt
@@ -326,9 +356,7 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 		return
 	swing=maxf(0.,swing-dt)
 	special_time=maxf(0.,special_time-dt)
-	for i in range(impacts.size()-1,-1,-1):
-		impacts[i][2]-=dt
-		if impacts[i][2]<=0: impacts.remove_at(i)
+	effect_time=maxf(0.,effect_time-dt)
 	shot-=dt
 	clock+=dt
 	notice-=dt
@@ -368,8 +396,7 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 		if target:
 			face_target(target)
 			if job in [2,4]:
-				shot=.18
-				shot_end=target.pos
+				shoot(target.pos)
 			if job==4:
 				for victim in mobs:
 					if victim!=target and victim.life>0 and victim.pos.distance_to(target.pos)<170:

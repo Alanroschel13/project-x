@@ -1,4 +1,4 @@
-# A Ponte dos Nomes · 0.18.0
+# A Ponte dos Nomes · 0.19.0
 
 Action RPG experimental em Godot 4.7.2, GDScript e renderizador Compatibility. Seis monstros de cinco tipos patrulham a vila simultaneamente. A Vila dos Sinos tem câmera em terceira pessoa, cenário 3D e cinco personagens 3D com malhas articuladas e rotação contínua. O Caranguejo de Bronze tem modelo 3D com pinças articuladas. Os demais adversários usam ilustrações 2D orientadas para a câmera. A exploração é individual e offline.
 
@@ -12,6 +12,7 @@ No Android ARM64, instale o APK de desenvolvimento em um aparelho de teste e abr
 - A corrida acompanha a distância percorrida. Na esquiva, o herói segue na direção escolhida até terminar o avanço. Com o direcional solto, ele esquiva para a frente.
 - Arraste em uma área livre ou use Q e E para girar. A câmera mantém o ângulo escolhido durante a luta.
 - O círculo vermelho indica o próximo ataque. Use Esquiva ou Shift para escapar.
+- Acertos geram faíscas, reação visual do alvo e efeitos sonoros por classe. As habilidades de área deixam marcas no chão.
 - Use 1 a 4 para ativar habilidades. No abrigo, 1 alterna perfis, 2 troca a arma e 3 troca o traje. Veja [progressão e salvamento](Docs/warrior.md).
 - No abrigo, toque em Treino ou pressione T para ensaiar em alvos imóveis. Voltar restaura a posição, os recursos e os inimigos da campanha. O contorno no chão indica o alcance do golpe de classe.
 - A habilidade 1 varia por classe. Impacto interrompe ataques comuns, Corte acerta o semicírculo frontal, Rajada atravessa alvos alinhados, Emboscar aproxima o Assassino e Pulso explode ao redor do alvo.

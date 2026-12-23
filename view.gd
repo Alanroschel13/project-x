@@ -1,12 +1,14 @@
 extends Node3D
 
+const BattleFrames=preload("res://battle.gd")
+
 var town:=preload("res://village.gd").new()
 var hall:=preload("res://hall.gd").new()
 var line:=MeshInstance3D.new()
 var actors:Array[Node3D]=[]
 var warnings:Array[MeshInstance3D]=[]
 var labels:Array[Label3D]=[]
-var bolt:=MeshInstance3D.new()
+var effects:=preload("res://combat_fx.gd").new()
 var cam:=Camera3D.new()
 var hero:=preload("res://hero.gd").new()
 var shield:=MeshInstance3D.new()
@@ -32,13 +34,7 @@ func _ready():
 	add_child(hall)
 	add_child(hero)
 	add_child(cam)
-	bolt.mesh=BoxMesh.new()
-	var glow:=StandardMaterial3D.new()
-	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color=Color("ffe68f")
-	bolt.material_override=glow
-	bolt.visible=false
-	add_child(bolt)
+	add_child(effects)
 	cam.fov=61
 	cam.current=true
 	ring(shield,.75,Color("52fced"))
@@ -89,14 +85,6 @@ func sync(b,dt:float):
 	show_hall(false)
 	cam.fov=61
 	var h:=point(b.hero)
-	bolt.visible=b.shot>0
-	if bolt.visible:
-		bolt.material_override.albedo_color=Color("60faff") if b.job==4 else Color("ffe68f")
-		var start:=h+Vector3.UP*1.25
-		var finish:=point(b.shot_end)+Vector3.UP*.7
-		bolt.position=start.lerp(finish,1.-b.shot/.18)
-		bolt.scale=Vector3(.035,.035,.64) if b.job==2 else Vector3(.17,.17,.26)
-		bolt.look_at(finish)
 	var last_heading:=hero.rotation.y
 	var heading:=-atan2(b.facing.x,-b.facing.y)
 	hero.position=h
@@ -117,6 +105,7 @@ func sync(b,dt:float):
 	cam.look_at(camera_focus+forward*1.8+Vector3.UP*.78)
 	var turn_rate:=angle_difference(last_heading,hero.rotation.y)/dt if dt>0. else 0.
 	hero.pose(dt,b.ground_speed/100.,b.delay,b.is_evading(),b.evade_progress(),turn_rate)
+	effects.present(b,cam)
 	for i in range(b.mobs.size(),actors.size()):
 		actors[i].visible=false
 		warnings[i].visible=false
@@ -126,6 +115,8 @@ func sync(b,dt:float):
 		if actors.size()<=i: spawn(n)
 		var obj:=actors[i]
 		var e:=point(m.pos)
+		var recoil:=clampf(m.flash/BattleFrames.RECOIL_TIME,0.,1.)
+		e+=Vector3(m.recoil.x,.12,m.recoil.y)*sin(PI*recoil)*(.26 if n!=5 else .12)
 		var dist:=h.distance_to(e)
 		obj.visible=m.life>0 and dist<23
 		warnings[i].visible=obj.visible and m.wind>0
@@ -142,10 +133,11 @@ func sync(b,dt:float):
 			obj.position=e
 			obj.rotation.y=atan2(h.x-e.x,h.z-e.z)
 			obj.animate(dt,clampf(1.0-m.wind/.55,0,1) if m.wind>0 else 0.0)
-			obj.scale=Vector3.ONE*(.88 if m.flash>0 else 1.)
+			obj.scale=Vector3.ONE*(1.-.13*sin(PI*recoil))
 		else:
 			obj.position=e+Vector3.UP*[0.,0.,.68,.96+.13*sin(b.clock*4),.88,1.43][n]
-			obj.modulate=Color("ff9477") if angry or m.flash>0 else Color.WHITE
+			obj.modulate=(Color("ffcfad") if angry else Color.WHITE).lerp(Color("ff926d"),recoil)
+			obj.scale=Vector3.ONE*(1.-.10*sin(PI*recoil))
 
 func choose(index:int):
 	if hero.job==index: return
@@ -160,7 +152,7 @@ func preview(angle:float,dt:float):
 	for list in [actors,warnings]:
 		for obj in list: obj.visible=false
 	shield.visible=false
-	bolt.visible=false
+	effects.visible=false
 	hero.visible=true
 	hero.position=Vector3(0,0,10)
 	hero.rotation.y=angle

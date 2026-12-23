@@ -275,29 +275,45 @@ func draw_select():
 func draw_combat():
 	var tint:Color=Classes.TRIM[game.job]
 	if game.training and game.special_time<=0: draw_training_area(tint)
-	if game.special_time>0 and game.job in [0,3,4]:
-		var progress:=1.-game.special_time/Classes.SPECIAL_DURATION
-		var radius:float=Classes.PULSE_RADIUS if game.job==4 else (Classes.SPECIAL_RANGE[0] if game.job==0 else 95.)
-		draw_skill_ring(game.special_center,radius*lerpf(.24,1.,progress),Color(tint,1.-progress))
-	if game.swing>0:
-		var t:=1.-game.swing/.22
-		var sign_x:=1 if game.combo%2 else -1
-		for blade in (2 if game.job==3 else 1):
-			var path:=PackedVector2Array()
-			for i in 18:
-				var a:float=(t*2.9-2.+i*.075)*sign_x*(1-2*blade)
-				var p:=view.point(game.hero+game.facing.rotated(a)*Classes.RANGE[game.job])
-				p.y=1.05+.38*sin(a)*(1-2*blade)
-				path.append(view.cam.unproject_position(p))
-			draw_polyline(path,Color(tint,.58),14*(1.-t)+2,true)
-			draw_polyline(path,Color.WHITE,3*(1.-t)+1,true)
+	if game.hurt_time>0.:
+		var opacity:=game.hurt_time/.23*.42
+		draw_rect(Rect2(0,0,1280,10),Color(RED,opacity))
+		draw_rect(Rect2(0,710,1280,10),Color(RED,opacity))
 	for event in game.impacts:
-		var world:Vector3=view.point(event[0])+Vector3.UP*(2.15+(.56-event[2])*1.7)
+		var age:float=Battle.IMPACT_LIFE-event[2]
+		var world:Vector3=view.point(event[0])+Vector3.UP*(2.15+age*1.7)
+		if age<.25: draw_contact(event,age/.25,tint)
 		if view.cam.is_position_behind(world): continue
 		var at:=view.cam.unproject_position(world)-Vector2(18,0)
 		var value:="-"+str(event[1])
 		draw_string_outline(ThemeDB.fallback_font,at,value,HORIZONTAL_ALIGNMENT_LEFT,-1,30,7,INK)
 		draw_string(ThemeDB.fallback_font,at,value,HORIZONTAL_ALIGNMENT_LEFT,-1,30,Color("ffdf82"))
+
+
+func draw_contact(event:Array,age:float,tint:Color):
+	var height:float=[0.,.82,1.19,1.4,1.45,1.92][event[3]]
+	var world:=view.point(event[0])+Vector3.UP*height
+	if view.cam.is_position_behind(world): return
+	var center:=view.cam.unproject_position(world)
+	var distance:=view.cam.global_position.distance_to(world)
+	var size:=clampf(230./maxf(distance,1.),18.,44.)
+	if event[4]: size*=1.28
+	var fade:=1.-age
+	var radius:=size*(.52+age*.83)
+	draw_arc(center,radius,0.,TAU,24,Color(tint,fade*.76),maxf(1.,4.*fade),true)
+	for i in 8:
+		var angle:=TAU*i/8.+.18
+		var dir:=Vector2.from_angle(angle)
+		var start:=center+dir*radius*(.68 if i%2==0 else .81)
+		var finish:=center+dir*(radius+size*fade*(.42 if i%2==0 else .27))
+		draw_line(start,finish,Color(tint,fade*.94),maxf(1.,5.*fade),true)
+		draw_line(start,start.lerp(finish,.61),Color(Color("fff4ce"),fade),maxf(1.,2.*fade),true)
+	if age<.47:
+		var star:=PackedVector2Array()
+		for i in 12:
+			var r:=size*(.66 if i%2==0 else .21)
+			star.append(center+Vector2.from_angle(TAU*i/12.+.13)*r)
+		draw_colored_polygon(star,Color(Color("fff6dc"),1.-age/.47))
 
 
 func draw_skill_ring(center:Vector2,radius:float,tint:Color):
