@@ -7,10 +7,11 @@ const SIZE:=Vector2(1280,720)
 const HOST=preload("res://Content/Prologue/generais.png")
 const SHOTS:=[
 	[7.5,"Freixo","O sino de Freixo guardava os nomes de quem vivia aqui.","",preload("res://Content/Prologue/freixo.webp")],
-	[6.5,"A ordem de Veyr","Veyr fez soar o diapasão. Seus quatro generais avançaram.","“Fechem as saídas. O sino é meu.”",HOST],
+	[6.5,"A ordem de Veyr","Veyr fez soar o diapasão. Seus quatro generais avançaram.","“Cerquem a vila. Quero saber em quem esse poder dorme.”",HOST],
 	[6.5,"O cerco","Brasa se enrolou numa bola de fogo e rompeu a paliçada.","Com um golpe de martelo, Sir Oren partiu a ponte.",HOST],
 	[6.5,"A queda","Os frascos de Mael espalharam fogo pelos telhados.","Sob a névoa de Nerez, Veyr arrancou o sino. A vila desabou.",HOST],
-	[8.0,"O despertar","Uma criança gritou sob as pedras. Você estendeu a mão.","Pela primeira vez, uma luz brotou dos seus dedos e ergueu a laje.",preload("res://Content/Prologue/ruinas.webp")]
+	[8.0,"O despertar","Uma criança gritou sob as pedras. Você estendeu a mão.","Uma luz ergueu a laje. A criança correu para os seus braços.",preload("res://Content/Prologue/ruinas.webp")],
+	[7.5,"A resposta do sino","Nas mãos de Veyr, o sino soou sozinho e disse seu nome.","“Encontrei você.”",HOST]
 ]
 const LIGHT:=Color("f0e4c8")
 const GOLD:=Color("f3c67f")
@@ -19,9 +20,28 @@ var shot:=0
 var elapsed:=0.
 
 var resident:=0
+const REVEAL:=5
+var resonance:=AudioStreamPlayer.new()
+
+func _ready():
+	add_child(resonance)
+	resonance.volume_db=-12.
+	var tone:=AudioStreamWAV.new()
+	tone.format=AudioStreamWAV.FORMAT_16_BITS
+	tone.mix_rate=22050
+	var samples:=PackedByteArray()
+	samples.resize(tone.mix_rate*3*2)
+	for i in tone.mix_rate*3:
+		var t:=float(i)/tone.mix_rate
+		var phase:=TAU*392.*t
+		var wave:=.48*sin(phase)+.22*sin(phase*2.01)+.14*sin(phase*2.71)*exp(-3.*t)
+		samples.encode_s16(i*2,roundi(32767.*wave*minf(t*90.,1.)*exp(-1.9*t)))
+	tone.data=samples
+	resonance.stream=tone
 
 func start(index:int):
 	resident=index
+	resonance.stop()
 	shot=0
 	elapsed=0.
 	show()
@@ -29,6 +49,7 @@ func start(index:int):
 
 func advance():
 	shot+=1
+	if shot==REVEAL: resonance.play()
 	if shot>=SHOTS.size():
 		end()
 		return
@@ -36,6 +57,7 @@ func advance():
 	queue_redraw()
 
 func end():
+	resonance.stop()
 	hide()
 	finished.emit()
 
@@ -61,10 +83,12 @@ func _draw():
 	var p:=clampf(elapsed/float(settings[0]),0.,1.)
 	var zoom:=1.01+p*.073
 	if shot in [2,3]: zoom=1.73+.12*p
+	if shot==REVEAL: zoom=2.05+.34*p
 	var native:=art.get_size()
 	var cover:=maxf(SIZE.x/native.x,SIZE.y/native.y)
 	var scaled:=native*cover*zoom
 	var offset:=(SIZE-scaled)*.5+Vector2((p-.5)*18.,0.)
+	if shot==REVEAL: offset.y=270.-scaled.y*.18
 	if shot==1: offset.y=92.-p*28.
 	if shot in [2,3]:
 		offset.x=0. if shot==2 else SIZE.x-scaled.x

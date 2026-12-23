@@ -56,6 +56,12 @@ A [ilustração do cerco](../Content/Prologue/generais.png) aparece em três enq
 
 ## Galeria de antagonistas · 0.26.0
 
-A resposta foi interpretada como aprovação do visual original da versão 0.25.0. Preservar a direção atual de Veyr, Brasa, Sir Oren, Mael e Nerez. A motivação de Veyr ainda está em aberto.
+A resposta foi interpretada como aprovação do visual original da versão 0.25.0. Preservar a direção atual de Veyr, Brasa, Sir Oren, Mael e Nerez.
 
 Na escolha de classe, Antagonistas abre cinco fichas ilustradas. Voltar preserva a seleção. No teclado, G abre e fecha a galeria e as setas laterais percorrem as fichas. Os retratos reutilizam a arte do prólogo.
+
+## A resposta do sino · 0.27.0
+
+Decisão C — Veyr atacou Freixo para encontrar o poder escondido no protagonista. A origem e a natureza desse poder seguem em aberto.
+
+Proposta de roteiro — Veyr conhece a vila, mas ignora quem carrega o poder. Ao salvar a criança, o protagonista o manifesta pela primeira vez. O sino que guarda os nomes dos moradores responde ao despertar e revela o nome a Veyr. O toque é audível e a revelação é narrada por legendas. A escolha de classe ocorre depois e vale para ambos os protagonistas.

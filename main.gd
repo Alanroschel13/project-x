@@ -23,7 +23,7 @@ var choosing_origin:=true
 const GALLERY_BUTTON:=Rect2(492,16,165,48)
 const BACK_BUTTON:=Rect2(1050,30,180,58)
 const ENEMIES:=[
-	["Veyr","O regente","Uma nota do diapasão deu início ao cerco.","Foi ele quem arrancou o sino de Freixo.",Rect2(586,0,480,480)],
+	["Veyr","O regente","Atacou Freixo em busca do poder dentro de você.","O sino revelou seu nome no instante do resgate.",Rect2(586,0,480,480)],
 	["Brasa","A fera da paliçada","As escamas guardavam brasas vivas.","A fera se enrolou e atravessou a paliçada.",Rect2(0,110,392,392)],
 	["Sir Oren","O guardião da ponte","Atrás da máscara de coruja, dois olhos azuis.","Um golpe do martelo cortou a rota de fuga.",Rect2(322,95,315,315)],
 	["Mael","A alquimista","Seus frascos flutuavam sobre o mercado.","Quando se partiram, os telhados arderam.",Rect2(1030,122,352,352)],
@@ -404,7 +404,7 @@ func draw_select():
 	label(1031,43,158,"Ver prólogo",18,GOLD)
 	label(713,76,501,"A  P O N T E  D O S  N O M E S",17,GOLD)
 	label(710,130,504,"Escolha seu caminho",36)
-	label(710,164,504,"Freixo caiu. Como você vai lutar por ela?",18,GOLD)
+	label(710,164,504,"Veyr sabe seu nome. Como você vai enfrentá-lo?",18,GOLD)
 	for i in 5:
 		var y:=191+62*i
 		var chosen:=i==selection
