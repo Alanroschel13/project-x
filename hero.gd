@@ -7,7 +7,7 @@ const MODELS:=[preload("res://Content/Heroes/tank.glb"),preload("res://Content/H
 # Ângulos em graus. A pose parada repete a da ilustração frontal.
 const STAND:=[
 	{arm_r=[30,0,16],elbow_r=[34,0,-14],arm_l=[16,0,-16],elbow_l=[40,0,34],weapon=[0,14,0],head=[2,0,0],leg_r=[0,-14,10],leg_l=[0,14,-10]},
-	{arm_r=[26,0,-24],elbow_r=[26,0,-16],arm_l=[30,0,24],elbow_l=[30,0,22],weapon=[-14,0,62],head=[4,0,0],leg_r=[4,-14,13],leg_l=[4,14,-13]},
+	{arm_r=[8,0,10],elbow_r=[18,0,0],arm_l=[6,0,-8],elbow_l=[18,0,0],weapon=[0,0,-8],head=[0,0,0],leg_r=[0,-8,5],leg_l=[0,8,-5]},
 	{arm_r=[26,0,-14],elbow_r=[34,0,-26],arm_l=[30,0,-6],elbow_l=[34,0,4],weapon=[-24,0,118],offhand=[-10,0,-140],head=[0,0,0],leg_r=[0,-14,8],leg_l=[0,14,-8]},
 	{arm_r=[8,0,24],elbow_r=[20,0,4],arm_l=[8,0,-24],elbow_l=[20,0,-4],weapon=[24,0,-148],offhand=[24,0,148],head=[4,0,0],leg_r=[4,-14,9],leg_l=[4,14,-9]},
 	{arm_l=[30,0,-30],elbow_l=[66,0,0],arm_r=[36,0,30],elbow_r=[40,0,10],weapon=[0,0,-5],head=[0,0,0],leg_r=[0,-10,4],leg_l=[0,10,-4]}]
@@ -45,6 +45,7 @@ const CLASS_SPEED=preload("res://classes.gd").SPEED
 func _ready():
 	var model:Node3D=MODELS[job].instantiate()
 	add_child(model)
+	preload("res://proportions.gd").apply(model,job)
 	for key in ["root","body","head","cloth","weapon","offhand","arm_l","arm_r","elbow_l","elbow_r","leg_l","leg_r","knee_l","knee_r"]:
 		var node:Node3D=model.find_child(key,true,false)
 		if node==null and model.name==key: node=model

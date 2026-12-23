@@ -4,7 +4,13 @@ func _initialize():
 	call_deferred("check")
 
 func check():
+	for job in 5: check_hero(job)
+	print("PASS: 5 rigs, passada por distância, repouso, ataque e esquiva a 30, 60 e 120 Hz")
+	quit()
+
+func check_hero(job:int):
 	var hero=preload("res://hero.gd").new()
+	hero.job=job
 	root.add_child(hero)
 	var original_scale:Vector3=hero.scale
 	for fps in [30,60,120]:
@@ -25,6 +31,7 @@ func check():
 	hero.pose(.016,0.,0.,false)
 	assert(is_equal_approx(stopped_phase,hero.phase))
 	hero.pose(.1,1.5,0.,false)
-	assert(is_equal_approx(hero.phase,fposmod(stopped_phase+.15/hero.STRIDE_LENGTH[1],1.)))
-	print("PASS: passada por distância, repouso, ataque e esquiva a 30, 60 e 120 Hz")
-	quit()
+	assert(is_equal_approx(hero.phase,fposmod(stopped_phase+.15/hero.STRIDE_LENGTH[job],1.)))
+	for key in hero.rest:
+		assert(hero.rest[key][0].scale.is_equal_approx(Vector3.ONE))
+	hero.free()

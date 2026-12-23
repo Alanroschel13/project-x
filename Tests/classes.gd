@@ -34,6 +34,8 @@ func run():
 		for side in 4:
 			node.view.preview(side*PI/2,.016)
 			assert(art.head.is_inside_tree() and art.blade.is_inside_tree())
+			assert(node.view.cam.is_position_in_frustum(art.head.global_position))
+			assert(node.view.cam.is_position_in_frustum(art.global_position))
 			assert(art.global_basis.z.normalized().is_equal_approx(Vector3.BACK.rotated(Vector3.UP,side*PI/2)))
 			assert(art.find_children("*","Sprite3D",true,false).is_empty())
 		tap.position=Vector2(820,610)

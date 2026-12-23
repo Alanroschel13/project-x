@@ -99,10 +99,10 @@ func sync(b,dt:float):
 		camera_focus=camera_focus.lerp(h,1.-exp(-dt*10.))
 		camera_yaw=lerp_angle(camera_yaw,yaw,1.-exp(-dt*18.))
 	var forward:=Vector3(sin(camera_yaw),0,-cos(camera_yaw))
-	var desired:=camera_focus-forward*4.6+Vector3.UP*3.45
+	var desired:=camera_focus-forward*4.6+Vector3.UP*3.65
 	desired.x=clampf(desired.x,-6.2,6.2)
 	cam.position=desired
-	cam.look_at(camera_focus+forward*1.8+Vector3.UP*.78)
+	cam.look_at(camera_focus+forward*1.8+Vector3.UP*1.02)
 	var turn_rate:=angle_difference(last_heading,hero.rotation.y)/dt if dt>0. else 0.
 	hero.pose(dt,b.ground_speed/100.,b.delay,b.is_evading(),b.evade_progress(),turn_rate)
 	effects.present(b,cam)

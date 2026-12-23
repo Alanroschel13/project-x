@@ -21,3 +21,13 @@ Implementação 0.21.0: na primeira abertura, o prólogo precede a seleção. Ap
 Limite visual explícito: Support usa temporariamente o modelo e retrato do Mago, com pose de conjuração e efeito verde. Não é um modelo novo aprovado. Proporções finais, roupas, rostos e armas das cinco classes ainda serão definidos com o usuário. Os demais modelos 3D são preservados nesta etapa.
 
 Próxima decisão: proporções corporais dos personagens, comparando o chibi de Party.png com os corpos mais alongados da referência atual.
+
+## Etapa 3 · Proporções alongadas
+
+Decisão confirmada pelo usuário: corpos mais alongados como na referência de Summoners War Chronicles, com fantasia estilizada em 3D. A proporção chibi de Party.png deixa de ser o alvo corporal. A referência orienta proporções, sem reproduzir seus personagens.
+
+Versão 0.22.0 aplica uma primeira adaptação dos modelos existentes, compartilhada entre seleção e exploração. Cabeça e seus acessórios menores, tronco e membros alongados, ombros e quadris estreitados. As peças e os pontos de articulação são ajustados separadamente ao instanciar o modelo; o rig mantém escala unitária para as animações. A postura de repouso do Warrior foi refeita para os braços alongados. A câmera de exploração acompanha uma região mais alta do corpo.
+
+Esta entrega verifica a nova silhueta em jogo. Roupas, rostos e texturas ainda são os atuais, e Support segue usando o modelo do Magician provisoriamente. Não representa uma remodelagem artística final igual à qualidade da referência. A transformação não acrescenta malhas, materiais ou texturas. FPS/térmica no aparelho do usuário ainda não foram medidos nesta versão.
+
+Próxima decisão: aparência própria ou identidade visual compartilhada entre os cinco caminhos.
