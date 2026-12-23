@@ -60,7 +60,7 @@ func toggle_training():
 	fingers.clear()
 	view.yaw=0
 	view.hero.rotation.y=0
-	view.sync(game,0,false)
+	view.sync(game,0.)
 	queue_redraw()
 
 func _input(event:InputEvent) -> void:
@@ -122,7 +122,7 @@ func _physics_process(dt:float) -> void:
 			if game.dirty: set_meta("save_failed",true)
 	elif not game.dirty and has_meta("save_failed"):
 		remove_meta("save_failed")
-	view.sync(game,dt,walking.length()>.1)
+	view.sync(game,dt)
 	queue_redraw()
 
 func panel(r:Rect2,c:Color,border:=Color.TRANSPARENT,radius:=18) -> void:
@@ -230,7 +230,7 @@ func enter():
 		game=next
 	view.yaw=0
 	view.hero.rotation.y=0
-	view.sync(game,0,false)
+	view.sync(game,0.)
 	selecting=false
 
 func select_input(event:InputEvent):

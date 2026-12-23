@@ -21,7 +21,20 @@ var hp := 100
 var rage := 30
 var hero := Vector2(832,1950)
 var facing := Vector2.UP
+const DODGE_DURATION:=.30
+const DODGE_COOLDOWN:=1.2
+const MOVE_ACCELERATION:=3200.
+const MOVE_BRAKE:=4600.
 var dodge := 0.0
+var dodge_direction:=Vector2.UP
+var move_velocity:=Vector2.ZERO
+var ground_speed:=0.0
+
+func is_evading() -> bool:
+	return dodge>DODGE_COOLDOWN-DODGE_DURATION
+
+func evade_progress() -> float:
+	return clampf((DODGE_COOLDOWN-dodge)/DODGE_DURATION,0.,1.)
 var guard := 0.0
 var delay := 0.0
 var combo := 0
@@ -177,6 +190,8 @@ func equipment(i:int):
 			guard=0
 			delay=0
 			dodge=0
+			move_velocity=Vector2.ZERO
+			ground_speed=0.
 			notice=0
 			special_time=0
 			shot=0
@@ -190,7 +205,7 @@ func equipment(i:int):
 
 func action(i:int):
 	if not active() or safe() or i<0 or i>3: return
-	if cooldown[i]>0 or rage<COST[i] or dodge>.9: return
+	if cooldown[i]>0 or rage<COST[i] or is_evading(): return
 	var target:=nearest(Classes.SPECIAL_RANGE[job] if i==0 else 200)
 	if (i==0 or i==3) and not target: return
 	if i==2 and hp==max_hp(): return
@@ -284,7 +299,7 @@ func update_mob(m:Mob,dt:float):
 	if m.wind>0:
 		m.wind-=dt
 		if m.wind<=0:
-			if dist<=152 and dodge<=.9 and guard<=0:
+			if dist<=152 and not is_evading() and guard<=0:
 				hp=maxi(0,hp-(35 if furious else (28 if m.kind==4 else 20)))
 			m.rest=.6 if furious else 1.25
 	elif dist>111:
@@ -296,8 +311,10 @@ func update_mob(m:Mob,dt:float):
 		m.wind=.55
 
 func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
+	ground_speed=0.
 	if blocked: return
 	if hp==0:
+		move_velocity=Vector2.ZERO
 		revive-=dt
 		if revive<=0:
 			hero=START
@@ -319,14 +336,29 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 	guard-=dt
 	dodge-=dt
 	for i in 4: cooldown[i]=maxf(0,cooldown[i]-dt)
-	if evade and dodge<=0: dodge=1.2
-	var rolling:=dodge>.9
-	if axis.length()>.12 and (delay<.1 or rolling): facing=axis.normalized()
-	hero=(hero+axis.limit_length()*dt*(768 if rolling else Classes.SPEED[job])).clamp(FIELD_MIN,FIELD_MAX)
+	var input_vector:=axis.limit_length()
+	if input_vector.length()<.12: input_vector=Vector2.ZERO
+	if evade and dodge<=0:
+		dodge=DODGE_COOLDOWN
+		dodge_direction=input_vector.normalized() if input_vector!=Vector2.ZERO else facing
+		move_velocity=Vector2.ZERO
+	var rolling:=is_evading()
+	var previous_position:=hero
+	if rolling:
+		facing=dodge_direction
+		var speed:=lerpf(920.,440.,evade_progress())
+		hero+=dodge_direction*speed*dt
+	else:
+		var desired_velocity:Vector2=input_vector*Classes.SPEED[job]
+		move_velocity=move_velocity.move_toward(desired_velocity,dt*(MOVE_BRAKE if desired_velocity.is_zero_approx() else MOVE_ACCELERATION))
+		if input_vector!=Vector2.ZERO and delay<.1: facing=input_vector.normalized()
+		hero+=move_velocity*dt
+	hero=hero.clamp(FIELD_MIN,FIELD_MAX)
 	if training:
 		hero=hero.clamp(Vector2(335,-280),Vector2(1329,990))
 		rage=100
 	elif safe(): hp=max_hp()
+	if dt>0. and not rolling: ground_speed=hero.distance_to(previous_position)/dt
 	if delay<-.6: combo=0
 	if attack and not safe() and not rolling and delay<=0:
 		combo=combo%3+1

@@ -10,16 +10,21 @@ func check():
 	for fps in [30,60,120]:
 		var dt:float=1.0/fps
 		for i in fps:
-			hero.pose(dt,true,0,false)
+			hero.pose(dt,3.68,0.,false)
 			assert(hero.knees[0].rotation.x<0 and hero.knees[1].rotation.x<0)
 			assert(hero.blade.global_transform.is_finite())
 		for i in int(fps*.3):
-			hero.pose(dt,true,0,true)
+			hero.pose(dt,0.,0.,true,.5)
 		assert(hero.scale.is_equal_approx(original_scale))
 		assert(hero.body.rotation.x<-.4)
 		for i in fps:
-			hero.pose(dt,false,maxf(0,.48-i*dt),false)
+			hero.pose(dt,0.,maxf(0,.48-i*dt),false)
 		assert(is_zero_approx(hero.gait) and is_zero_approx(hero.crouch))
 		assert(absf(hero.body.rotation.x)<.01)
-	print("PASS: articulações, esquiva, ataque e repouso a 30, 60 e 120 Hz")
+	var stopped_phase:float=hero.phase
+	hero.pose(.016,0.,0.,false)
+	assert(is_equal_approx(stopped_phase,hero.phase))
+	hero.pose(.1,1.5,0.,false)
+	assert(is_equal_approx(hero.phase,fposmod(stopped_phase+.15/hero.STRIDE_LENGTH[1],1.)))
+	print("PASS: passada por distância, repouso, ataque e esquiva a 30, 60 e 120 Hz")
 	quit()

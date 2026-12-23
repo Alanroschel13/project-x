@@ -11,6 +11,8 @@ var cam:=Camera3D.new()
 var hero:=preload("res://hero.gd").new()
 var shield:=MeshInstance3D.new()
 var yaw:=0.0
+var camera_focus:=Vector3.ZERO
+var camera_yaw:=0.
 
 func ring(obj:MeshInstance3D,r:float,col:Color):
 	var mesh:=TorusMesh.new()
@@ -83,7 +85,7 @@ func orbit(dx:float):
 func point(p:Vector2) -> Vector3:
 	return Vector3((p.x-832)/100.,0,(p.y-460)/100.)
 
-func sync(b,dt:float,moving:bool):
+func sync(b,dt:float):
 	show_hall(false)
 	cam.fov=61
 	var h:=point(b.hero)
@@ -95,17 +97,26 @@ func sync(b,dt:float,moving:bool):
 		bolt.position=start.lerp(finish,1.-b.shot/.18)
 		bolt.scale=Vector3(.035,.035,.64) if b.job==2 else Vector3(.17,.17,.26)
 		bolt.look_at(finish)
-	var forward:=Vector3(sin(yaw),0,-cos(yaw))
+	var last_heading:=hero.rotation.y
+	var heading:=-atan2(b.facing.x,-b.facing.y)
 	hero.position=h
 	hero.visible=b.hp>0
-	hero.rotation.y=lerp_angle(hero.rotation.y,-atan2(b.facing.x,-b.facing.y),1-exp(-dt*18))
+	hero.rotation.y=heading if dt==0. else lerp_angle(last_heading,heading,1.-exp(-dt*22.))
 	shield.visible=b.guard>0 and b.active()
 	shield.position=h+Vector3.UP*.06
-	var desired:=h-forward*4.9+Vector3.UP*4.0
+	if dt==0. or camera_focus.distance_to(h)>5.:
+		camera_focus=h
+		camera_yaw=yaw
+	else:
+		camera_focus=camera_focus.lerp(h,1.-exp(-dt*10.))
+		camera_yaw=lerp_angle(camera_yaw,yaw,1.-exp(-dt*18.))
+	var forward:=Vector3(sin(camera_yaw),0,-cos(camera_yaw))
+	var desired:=camera_focus-forward*4.6+Vector3.UP*3.45
 	desired.x=clampf(desired.x,-6.2,6.2)
 	cam.position=desired
-	cam.look_at(h+forward*2.6+Vector3.UP*.7)
-	hero.pose(dt,moving and b.active(),b.delay,b.dodge>.9)
+	cam.look_at(camera_focus+forward*1.8+Vector3.UP*.78)
+	var turn_rate:=angle_difference(last_heading,hero.rotation.y)/dt if dt>0. else 0.
+	hero.pose(dt,b.ground_speed/100.,b.delay,b.is_evading(),b.evade_progress(),turn_rate)
 	for i in range(b.mobs.size(),actors.size()):
 		actors[i].visible=false
 		warnings[i].visible=false
@@ -153,7 +164,7 @@ func preview(angle:float,dt:float):
 	hero.visible=true
 	hero.position=Vector3(0,0,10)
 	hero.rotation.y=angle
-	hero.pose(dt,false,0,false)
+	hero.pose(dt,0.,0.,false)
 	cam.fov=40
 	cam.position=Vector3(1.48,1.58,15.35)
 	cam.look_at(Vector3(1.48,1.08,10))

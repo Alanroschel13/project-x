@@ -2,6 +2,13 @@ extends SceneTree
 const Battle=preload("res://battle.gd")
 
 func _initialize():
+	var dodge_test=Battle.new()
+	var start:Vector2=dodge_test.hero
+	dodge_test.tick(1./60.,Vector2.ZERO,false,true)
+	assert(dodge_test.is_evading() and dodge_test.hero.y<start.y)
+	for i in 12: dodge_test.tick(1./60.,Vector2.RIGHT,false,false)
+	assert(is_equal_approx(dodge_test.hero.x,start.x))
+	assert(dodge_test.hero.y<start.y-140.)
 	var b=Battle.new()
 	b.folder="user://test_%d_"%Time.get_ticks_usec()
 	b.load_slot(1)
