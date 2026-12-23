@@ -40,16 +40,16 @@ Os dois moradores começam sem classe, poderes ou equipamento de combate. A esco
 
 O jogo guarda a identidade como preferência local da instalação. Trocar o protagonista mantém os perfis de progressão por classe. O retrato, a legenda inicial e as cinco ilustrações de classe refletem a escolha. A exploração ainda usa os modelos 3D legados por classe. A rotina e o resgate são narrados no prólogo ilustrado.
 
-## Veyr e os quatro generais · 0.24.0
+## Veyr e os quatro generais · 0.25.0
 
-A segunda referência define o líder de cabelo prateado, com asas de luz e sombra. Os quatro seres da primeira referência são seus generais. A ordem de ataque parte do líder. Os nomes e as ações abaixo são propostas de roteiro.
+As referências orientam a hierarquia e o clima do ataque. Criar desenhos próprios para os cinco antagonistas. O diapasão de bronze liga o grupo ao sino de Freixo. Os nomes e as ações abaixo são propostas de roteiro.
 
 | Personagem | Papel no ataque |
 |---|---|
-| Veyr | Comanda o cerco e arranca o sino |
-| Brasa | A fera de duas cabeças rompe a paliçada |
-| Sir Oren | O cavaleiro bloqueia a ponte |
-| Mael | O feiticeiro incendeia os telhados |
-| Nerez | O espectro lança névoa sobre as ruas |
+| Veyr | O regente de gola de tubos de bronze comanda o cerco e arranca o sino |
+| Brasa | O pangolim de escamas vulcânicas rompe a paliçada |
+| Sir Oren | O cavaleiro da máscara de coruja quebra a ponte com um martelo |
+| Mael | A alquimista incendeia os telhados com frascos suspensos |
+| Nerez | O oráculo de porcelana libera névoa e mariposas luminosas |
 
 A [ilustração do cerco](../Content/Prologue/generais.png) aparece em três enquadramentos no prólogo de 35 segundos. Os cinco antagonistas aparecem na narrativa. Os encontros de combate ainda precisam ser desenvolvidos.

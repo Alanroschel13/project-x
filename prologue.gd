@@ -7,9 +7,9 @@ const SIZE:=Vector2(1280,720)
 const HOST=preload("res://Content/Prologue/generais.png")
 const SHOTS:=[
 	[7.5,"Freixo","O sino de Freixo guardava os nomes de quem vivia aqui.","",preload("res://Content/Prologue/freixo.webp")],
-	[6.5,"A ordem de Veyr","Da ponte, Veyr ergueu a mão. Seus quatro generais avançaram.","“Fechem as saídas. O sino é meu.”",HOST],
-	[6.5,"O cerco","Brasa, a fera de duas cabeças, derrubou a paliçada.","Sir Oren barrou o caminho da ponte com a espada.",HOST],
-	[6.5,"A queda","Mael incendiou os telhados. Nerez cobriu as ruas de névoa.","Quando Veyr arrancou o sino, as casas desabaram.",HOST],
+	[6.5,"A ordem de Veyr","Veyr fez soar o diapasão. Seus quatro generais avançaram.","“Fechem as saídas. O sino é meu.”",HOST],
+	[6.5,"O cerco","Brasa se enrolou numa bola de fogo e rompeu a paliçada.","Com um golpe de martelo, Sir Oren partiu a ponte.",HOST],
+	[6.5,"A queda","Os frascos de Mael espalharam fogo pelos telhados.","Sob a névoa de Nerez, Veyr arrancou o sino. A vila desabou.",HOST],
 	[8.0,"O despertar","Uma criança gritou sob as pedras. Você estendeu a mão.","Pela primeira vez, uma luz brotou dos seus dedos e ergueu a laje.",preload("res://Content/Prologue/ruinas.webp")]
 ]
 const LIGHT:=Color("f0e4c8")
@@ -65,9 +65,10 @@ func _draw():
 	var cover:=maxf(SIZE.x/native.x,SIZE.y/native.y)
 	var scaled:=native*cover*zoom
 	var offset:=(SIZE-scaled)*.5+Vector2((p-.5)*18.,0.)
+	if shot==1: offset.y=92.-p*28.
 	if shot in [2,3]:
 		offset.x=0. if shot==2 else SIZE.x-scaled.x
-		offset.y=310.-scaled.y*.345
+		offset.y=310.-scaled.y*.266
 	draw_rect(Rect2(Vector2.ZERO,SIZE),INK)
 	draw_texture_rect(art,Rect2(offset,scaled),false)
 	var fade:=minf(smoothstep(0.,.52,elapsed),smoothstep(0.,.46,float(settings[0])-elapsed))
