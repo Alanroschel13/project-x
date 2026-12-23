@@ -10,9 +10,9 @@ const ART:=[
 	preload("res://Content/Prologue/ruinas.webp")
 ]
 const SHOTS:=[
-	[7.5,"Freixo","Você cresceu em Freixo. Seu sino guardava os nomes","de todos que voltavam para casa."],
+	[7.5,"Freixo","O sino de Freixo guardava os nomes de quem vivia aqui.",""],
 	[8.0,"Veyr, o Rei Sem Nome","Veyr veio buscar o sino. Arrancou-o das raízes","e deixou Freixo soterrada sob as próprias pedras."],
-	[8.0,"O último toque","Você escapou com o badalo. Na Vila dos Sinos,","você escolhe um caminho para lutar por sua terra."]
+	[8.0,"O despertar","Uma criança gritou sob as pedras. Você estendeu a mão.","Pela primeira vez, uma luz brotou dos seus dedos e ergueu a laje."]
 ]
 const LIGHT:=Color("f0e4c8")
 const GOLD:=Color("f3c67f")
@@ -20,7 +20,10 @@ const INK:=Color("0d1822")
 var shot:=0
 var elapsed:=0.
 
-func start():
+var resident:=0
+
+func start(index:int):
+	resident=index
 	shot=0
 	elapsed=0.
 	show()
@@ -73,7 +76,10 @@ func _draw():
 	text_at(Vector2(43,62),"PRÓLOGO · A QUEDA DE FREIXO",22,LIGHT)
 	text_at(Vector2(44,579),settings[1],38,GOLD)
 	text_at(Vector2(45,625),settings[2],26,LIGHT)
-	text_at(Vector2(45,661),settings[3],26,LIGHT)
+	var line:String=settings[3]
+	if shot==0:
+		line=["Naquela manhã, você levava lenha para o forno da vila.","Naquela manhã, você levava maçãs para a feira."][resident]
+	text_at(Vector2(45,661),line,26,LIGHT)
 	text_at(Vector2(1060,676),"Toque para avançar",18,Color("b8cbc7"))
 	draw_rect(SKIP,Color("28353b"),true)
 	draw_rect(SKIP,Color(GOLD,.62),false,1.)

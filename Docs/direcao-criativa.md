@@ -33,3 +33,9 @@ Versão 0.22.0 aplica uma primeira adaptação dos modelos existentes, compartil
 Esta entrega verifica a nova silhueta em jogo. Roupas, rostos e texturas ainda são os atuais, e Support segue usando o modelo do Magician provisoriamente. Não representa uma remodelagem artística final igual à qualidade da referência. A transformação não acrescenta malhas, materiais ou texturas. FPS/térmica no aparelho do usuário ainda não foram medidos nesta versão.
 
 Próxima decisão: aparência própria ou identidade visual compartilhada entre os cinco caminhos.
+
+## Origem dos protagonistas · 0.23.0
+
+Os dois moradores começam sem classe, poderes ou equipamento de combate. A escolha acontece antes do ataque. A cena da lenha ou das maçãs e o resgate de uma criança são propostas de roteiro desta versão. A primeira magia surge depois do ataque e precede a escolha de caminho.
+
+O jogo guarda a identidade como preferência local da instalação. Trocar o protagonista mantém os perfis de progressão por classe. O retrato, a legenda inicial e as cinco ilustrações de classe refletem a escolha. A exploração ainda usa os modelos 3D legados por classe. A rotina e o resgate são narrados no prólogo ilustrado.

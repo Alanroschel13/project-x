@@ -10,14 +10,22 @@ const ORBS := [Vector2(870,634),Vector2(917,520),Vector2(1017,440),Vector2(1140,
 const PAD := Vector2(145,584)
 const SKILLS := ["Corte","Guarda","Cura","Ruptura"]
 const Classes=preload("res://classes.gd")
-const PARTY=preload("res://Content/StageArt/Party.png")
-const FACES=[Vector2(219,282),Vector2(909,289),Vector2(558,303),Vector2(1548,292),Vector2(1548,292)]
+const VILLAGERS=preload("res://Content/Prologue/moradores.png")
+const PORTRAITS=[Rect2(236,70,360,360),Rect2(1080,109,360,360)]
+const OUTFITS=[preload("res://Docs/ArtDirection/Concepts/homem.png"),preload("res://Docs/ArtDirection/Concepts/mulher.png")]
+# As colunas da prancha seguem Tank, Archer, Warrior, Support, Magician.
+const COLUMNS=[0,2,1,3,4]
+const PREVIEW_MODE:=Rect2(18,16,185,42)
+var show_model:=false
+const CHANGE:=Rect2(746,16,202,41)
+var villager:=0
+var choosing_origin:=true
 const TRAINING_BUTTON:=Rect2(785,13,82,40)
 const PROLOGUE_BUTTON:=Rect2(1031,16,158,41)
 var prologue:=preload("res://prologue.gd").new()
 var story_path:="user://aether_story.cfg"
 var story_seen:=false
-var enter_after_prologue:=false
+
 var campaign:Battle
 var selecting:=true
 var selection:=1
@@ -38,9 +46,13 @@ func _ready() -> void:
 	prologue.finished.connect(finish_prologue)
 	var story:=ConfigFile.new()
 	if story.load(story_path)==OK:
-		story_seen=story.get_value("opening","freixo_seen",false)==true
+		var saved=story.get_value("opening","villager",-1)
+		if typeof(saved)==TYPE_INT and saved in [0,1]:
+			villager=saved
+			story_seen=story.get_value("opening","freixo_seen",false)==true
+			choosing_origin=not story_seen
 	view.preview(angle,0)
-	if not story_seen: begin_prologue(false)
+	if choosing_origin: view.hide()
 	Engine.max_fps=60
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
@@ -79,6 +91,12 @@ func toggle_training():
 func _input(event:InputEvent) -> void:
 	if prologue.visible:
 		prologue.handle(event)
+		return
+	if choosing_origin:
+		if event is InputEventScreenTouch and event.pressed:
+			choose_origin(int(event.position.x>=640))
+		elif event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode in [KEY_1,KEY_2]: choose_origin(event.keycode-KEY_1)
 		return
 	if selecting:
 		select_input(event)
@@ -120,6 +138,7 @@ func _physics_process(dt:float) -> void:
 	if prologue.visible:
 		prologue.tick(dt)
 		return
+	if choosing_origin: return
 	if selecting:
 		view.preview(angle,dt)
 		queue_redraw()
@@ -171,6 +190,14 @@ func orb(p:Vector2,r:float,title:String,accent:Color) -> void:
 		label(p.x-r,p.y+6,r*2,title,18,accent)
 
 func _draw() -> void:
+	if choosing_origin:
+		draw_texture_rect(VILLAGERS,Rect2(0,0,1280,720),false)
+		panel(Rect2(400,14,480,50),Color("091725e8"))
+		label(400,48,480,"Quem vive esta história?",26,GOLD)
+		for i in 2:
+			panel(Rect2(160+i*640,610,320,68),Color("091725ed"),GOLD)
+			label(160+i*640,652,320,["1   ·   Morador","2   ·   Moradora"][i],25)
+		return
 	if selecting:
 		draw_select()
 		return
@@ -179,7 +206,8 @@ func _draw() -> void:
 	panel(Rect2(20,18,332,72),Color("0b1726dc"),rim,14)
 	draw_circle(Vector2(62,54),42,INK,true,-1,true)
 	draw_arc(Vector2(62,54),41,0,TAU,72,GOLD,2,true)
-	label(15,61,94,"Classe" if game.safe() else Classes.TITLE[game.job].left(3),17,GOLD)
+	draw_texture_rect_region(VILLAGERS,Rect2(34,22,56,56),PORTRAITS[villager])
+	if game.safe(): label(15,89,94,"Classe",13,GOLD)
 	label(106,45,112,"%s %d"%[Classes.TITLE[game.job],game.rank()],18,GOLD)
 	label(216,45,122,"%d XP"%game.xp,17)
 	draw_rect(Rect2(112,55,218,9),Color("384653"))
@@ -241,6 +269,7 @@ func pick(i:int):
 	view.choose(selection)
 
 func enter():
+	choosing_origin=false
 	prologue.hide()
 	view.show()
 	if game.job!=selection:
@@ -254,11 +283,18 @@ func enter():
 	view.sync(game,0.)
 	selecting=false
 
-func begin_prologue(enter_game:bool):
-	enter_after_prologue=enter_game
+func choose_origin(index:int):
+	villager=index
+	show_model=false
+	choosing_origin=false
+	story_seen=false
+	begin_prologue()
+
+func begin_prologue():
 	fingers.clear()
 	view.hide()
-	prologue.start()
+	prologue.start(villager)
+	queue_redraw()
 
 func finish_prologue():
 	view.show()
@@ -266,38 +302,40 @@ func finish_prologue():
 		story_seen=true
 		var story:=ConfigFile.new()
 		story.set_value("opening","freixo_seen",true)
+		story.set_value("opening","villager",villager)
 		if story.save(story_path)!=OK:
 			push_warning("Não foi possível salvar a preferência do prólogo.")
-	if enter_after_prologue:
-		enter()
-		game.message="Os sobreviventes encontraram abrigo aqui."
-		game.notice=5.
 	queue_redraw()
-
-func start_campaign():
-	if story_seen: enter()
-	else: begin_prologue(true)
 
 func select_input(event:InputEvent):
 	if event is InputEventScreenDrag and event.position.x<700:
+		show_model=true
 		angle+=event.relative.x*.01
 	elif event is InputEventScreenTouch and event.pressed:
+		if PREVIEW_MODE.has_point(event.position):
+			show_model=not show_model
+			return
+		if CHANGE.has_point(event.position):
+			choosing_origin=true
+			view.hide()
+			queue_redraw()
+			return
 		if PROLOGUE_BUTTON.has_point(event.position):
-			begin_prologue(false)
+			begin_prologue()
 			return
 		for i in 5:
 			if Rect2(746,191+i*62,445,55).has_point(event.position): pick(i)
-		if Rect2(744,584,445,75).has_point(event.position): start_campaign()
+		if Rect2(744,584,445,75).has_point(event.position): enter()
 	elif event is InputEventKey and event.pressed:
 		match event.keycode:
 			KEY_UP,KEY_LEFT: pick(selection-1)
 			KEY_DOWN,KEY_RIGHT: pick(selection+1)
 			KEY_P:
-				if not event.echo: begin_prologue(false)
-			KEY_Q: angle-=.15
-			KEY_E: angle+=.15
+				if not event.echo: begin_prologue()
+			KEY_Q: show_model=true; angle-=.15
+			KEY_E: show_model=true; angle+=.15
 			KEY_ENTER,KEY_SPACE:
-				if not event.echo: start_campaign()
+				if not event.echo: enter()
 			_:
 				if event.keycode>=KEY_1 and event.keycode<=KEY_5: pick(event.keycode-KEY_1)
 
@@ -305,6 +343,8 @@ func draw_select():
 	var accent:Color=Classes.TRIM[selection]
 	draw_rect(Rect2(682,0,598,720),Color("081725f4"))
 	draw_rect(Rect2(682,0,3,720),accent)
+	panel(CHANGE,INK,GOLD,9)
+	label(746,43,202,"Trocar protagonista",17,GOLD)
 	panel(PROLOGUE_BUTTON,INK,GOLD,9)
 	label(1031,43,158,"Ver prólogo",18,GOLD)
 	label(713,76,501,"A  P O N T E  D O S  N O M E S",17,GOLD)
@@ -314,16 +354,26 @@ func draw_select():
 		var y:=191+62*i
 		var chosen:=i==selection
 		panel(Rect2(746,y,445,55),Classes.COLOR[i] if chosen else Color("172b39"),accent if chosen else Color("314251"),9)
-		draw_texture_rect_region(PARTY,Rect2(755,y+4,47,47),Rect2(FACES[i]-Vector2(112,112),Vector2(224,224)))
+		draw_texture_rect_region(VILLAGERS,Rect2(755,y+4,47,47),PORTRAITS[villager])
 		label(808,y+36,148,Classes.TITLE[i],23)
 		label(946,y+35,232,Classes.ROLE[i],18,Color.WHITE if chosen else Color("b5c4cd"))
 	label(695,526,552,Classes.TRAIT[selection],18)
 	label(695,555,552,Classes.SPECIAL_HINT[selection],17,accent)
 	panel(Rect2(744,584,445,75),GOLD,Color("ffe7a2"),13)
 	label(744,632,445,"Seguir este caminho",26,INK)
+	if not show_model:
+		draw_rect(Rect2(0,0,682,720),INK)
+		var column:int=COLUMNS[selection]
+		var edges:=[0,396,680,993,1304,1672]
+		var width:int=edges[column+1]-edges[column]
+		var target:=Rect2(341-width*.39,4,width*.78,785*.78)
+		draw_texture_rect_region(OUTFITS[villager],target,Rect2(edges[column],0,width,785))
+		draw_rect(target,accent,false,2)
+	panel(PREVIEW_MODE,INK,GOLD,10)
+	label(18,44,185,"Ver ilustração" if show_model else "Ver modelo 3D",18,GOLD)
 	panel(Rect2(130,615,430,82),Color("0a192be8"),accent,14)
 	label(130,649,430,Classes.WEAPON[selection],23,accent)
-	label(130,679,430,"%d PV   ·   Arraste para girar"%Classes.HEALTH[selection],17)
+	label(130,679,430,"%d PV   ·   %s"%[Classes.HEALTH[selection],"Arraste para girar" if show_model else "Arte conceitual"],17)
 
 func draw_combat():
 	var tint:Color=Classes.TRIM[game.job]

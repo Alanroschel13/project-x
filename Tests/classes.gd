@@ -9,6 +9,12 @@ func run():
 	node.story_path="user://prologue_test_%d.cfg"%Time.get_ticks_usec()
 	root.add_child(node)
 	node.set_physics_process(false)
+	assert(node.choosing_origin and not node.prologue.visible)
+	var choice:=InputEventScreenTouch.new()
+	choice.pressed=true
+	choice.position=Vector2(965,640)
+	node._input(choice)
+	assert(node.villager==1 and node.prologue.resident==1)
 	assert(node.selecting and node.prologue.visible)
 	node._physics_process(7.6)
 	assert(node.prologue.shot==1)
@@ -21,6 +27,7 @@ func run():
 	assert(node.selecting and not node.prologue.visible and node.story_seen)
 	var story:=ConfigFile.new()
 	assert(story.load(node.story_path)==OK and story.get_value("opening","freixo_seen")==true)
+	assert(story.get_value("opening","villager")==1)
 	var paths:=[]
 	for i in [1,0,2,3,4]:
 		assert(node.selecting)
@@ -29,7 +36,7 @@ func run():
 		tap.position=Vector2(830,210+i*62)
 		node._input(tap)
 		node._physics_process(.016)
-		assert(node.view.hero.job==i)
+		assert(node.view.hero.job==i and node.villager==1)
 		var art=node.view.hero
 		for side in 4:
 			node.view.preview(side*PI/2,.016)
@@ -90,6 +97,14 @@ func run():
 	replay_touch.position=node.prologue.SKIP.get_center()
 	node._input(replay_touch)
 	assert(node.selecting and not node.prologue.visible and node.view.visible)
+	choice.position=node.CHANGE.get_center()
+	node._input(choice)
+	assert(node.choosing_origin)
+	choice.position=Vector2(320,640)
+	node._input(choice)
+	assert(node.prologue.visible and node.prologue.resident==0)
+	node._input(replay_touch)
+	assert(story.load(node.story_path)==OK and story.get_value("opening","villager")==0)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(node.story_path))
 	print("PASS: prólogo, salto por toque, 5 classes, alcance e perfis separados")
 	quit()
