@@ -4,15 +4,13 @@ signal finished
 
 const SKIP:=Rect2(1080,27,164,46)
 const SIZE:=Vector2(1280,720)
-const ART:=[
-	preload("res://Content/Prologue/freixo.webp"),
-	preload("res://Content/Prologue/veyr.webp"),
-	preload("res://Content/Prologue/ruinas.webp")
-]
+const HOST=preload("res://Content/Prologue/generais.png")
 const SHOTS:=[
-	[7.5,"Freixo","O sino de Freixo guardava os nomes de quem vivia aqui.",""],
-	[8.0,"Veyr, o Rei Sem Nome","Veyr veio buscar o sino. Arrancou-o das raízes","e deixou Freixo soterrada sob as próprias pedras."],
-	[8.0,"O despertar","Uma criança gritou sob as pedras. Você estendeu a mão.","Pela primeira vez, uma luz brotou dos seus dedos e ergueu a laje."]
+	[7.5,"Freixo","O sino de Freixo guardava os nomes de quem vivia aqui.","",preload("res://Content/Prologue/freixo.webp")],
+	[6.5,"A ordem de Veyr","Da ponte, Veyr ergueu a mão. Seus quatro generais avançaram.","“Fechem as saídas. O sino é meu.”",HOST],
+	[6.5,"O cerco","Brasa, a fera de duas cabeças, derrubou a paliçada.","Sir Oren barrou o caminho da ponte com a espada.",HOST],
+	[6.5,"A queda","Mael incendiou os telhados. Nerez cobriu as ruas de névoa.","Quando Veyr arrancou o sino, as casas desabaram.",HOST],
+	[8.0,"O despertar","Uma criança gritou sob as pedras. Você estendeu a mão.","Pela primeira vez, uma luz brotou dos seus dedos e ergueu a laje.",preload("res://Content/Prologue/ruinas.webp")]
 ]
 const LIGHT:=Color("f0e4c8")
 const GOLD:=Color("f3c67f")
@@ -59,13 +57,17 @@ func handle(event:InputEvent):
 func _draw():
 	if not visible: return
 	var settings:Array=SHOTS[shot]
-	var art:Texture2D=ART[shot]
+	var art:Texture2D=settings[4]
 	var p:=clampf(elapsed/float(settings[0]),0.,1.)
 	var zoom:=1.01+p*.073
+	if shot in [2,3]: zoom=1.73+.12*p
 	var native:=art.get_size()
 	var cover:=maxf(SIZE.x/native.x,SIZE.y/native.y)
 	var scaled:=native*cover*zoom
 	var offset:=(SIZE-scaled)*.5+Vector2((p-.5)*18.,0.)
+	if shot in [2,3]:
+		offset.x=0. if shot==2 else SIZE.x-scaled.x
+		offset.y=310.-scaled.y*.345
 	draw_rect(Rect2(Vector2.ZERO,SIZE),INK)
 	draw_texture_rect(art,Rect2(offset,scaled),false)
 	var fade:=minf(smoothstep(0.,.52,elapsed),smoothstep(0.,.46,float(settings[0])-elapsed))
