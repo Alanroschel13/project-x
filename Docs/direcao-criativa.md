@@ -71,3 +71,19 @@ Proposta de roteiro — Veyr conhece a vila, mas ignora quem carrega o poder. Ao
 Decisão A — o poder vem de uma divindade selada dentro do protagonista. A origem é comum às duas identidades e aos cinco caminhos. O morador desconhece essa presença até o resgate.
 
 Proposta de cena — quando o protagonista estende a mão, o ruído do desabamento cessa. Na visão, a divindade ainda dorme. Uma centelha atravessa o selo e ergue a laje. A criança escapa e só então o sino revela a Veyr quem carrega o poder. A divindade permanece presa. Seu nome, suas intenções e a autoria do selo estão em aberto.
+
+## Duas naturezas · 0.29.0
+
+Decisão D — a divindade tem luz e trevas. As escolhas do jogador influenciam qual delas se manifesta.
+
+Primeira decisão implementada após o resgate. A cena espera por um toque ou pelas teclas 1 e 2. A barreira da Luz protege os sobreviventes e concede pelo menos um segundo de guarda ao usar Ruptura. A sombra das Trevas ataca a guarda e aumenta o dano base de Ruptura de 55 para 67 por alvo.
+
+A escolha vale para todas as classes e perfis do protagonista selecionado nesta instalação. Rever o prólogo e escolher novamente substitui a afinidade ao concluir ou pular a cena seguinte. Pular antes de decidir preserva a afinidade existente ou mantém o estado neutro. A versão atual registra uma decisão. A evolução cumulativa ao longo da campanha segue em aberto.
+
+## Protagonistas e evolução · 0.30.0
+
+Os dois moradores usam modelos 3D na escolha e na vila. Cada um conserva rosto e cabelo nas cinco classes. Os dez GLBs gerados por Tools/avatars.py são protótipos articulados de baixa complexidade. A fidelidade às ilustrações e a fluidez em aparelhos Android ainda precisam de avaliação.
+
+No abrigo, abra Evolução. Cada nível após o primeiro concede um ponto retroativo, até nove no nível 10. Cada ramo tem cinco talentos sequenciais. É possível combinar os ramos e redistribuir sem custo. A afinidade do prólogo é independente. O perfil de cada classe mantém a distribuição ao trocar de protagonista.
+
+Tests/check.sh verifica os modelos e poses, ganho de ponto, ordem dos talentos, gravação, redistribuição e os efeitos de Eclipse e Alvorada. Frequências simuladas de animação não medem FPS no aparelho.

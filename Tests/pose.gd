@@ -4,14 +4,18 @@ func _initialize():
 	call_deferred("check")
 
 func check():
-	for job in 5: check_hero(job)
-	print("PASS: 5 rigs, passada por distância, repouso, ataque e esquiva a 30, 60 e 120 Hz")
+	for resident in 2:
+		for job in 5: check_hero(job,resident)
+	print("PASS: 10 modelos, passada por distância, repouso, ataque e esquiva a 30, 60 e 120 Hz")
 	quit()
 
-func check_hero(job:int):
+func check_hero(job:int,resident:int):
 	var hero=preload("res://hero.gd").new()
 	hero.job=job
+	hero.resident=resident
 	root.add_child(hero)
+	assert(hero.rest.has("tail")==(resident==1))
+	assert(hero.blade.get_child_count()>0)
 	var original_scale:Vector3=hero.scale
 	for fps in [30,60,120]:
 		var dt:float=1.0/fps

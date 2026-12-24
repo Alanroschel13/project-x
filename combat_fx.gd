@@ -35,6 +35,8 @@ func present(b:Battle,cam:Camera3D):
 	effect_mesh.clear_surfaces()
 	play_feedback(b)
 	var tint:Color=PALETTES[b.job]
+	if b.dark>b.light: tint=Color("c07aff")
+	elif b.light>b.dark: tint=Color("ffdb74")
 	var recent:=false
 	for event in b.impacts:
 		if event[2]>Battle.IMPACT_LIFE-.26:
@@ -73,7 +75,9 @@ func present(b:Battle,cam:Camera3D):
 				outline(center,lerpf(.9,.45,age),.17,Color(Color("94ed92"),.9*(1.-age)))
 				impact(center+Vector3.UP*(.57+age*.94),age,Color("a0ffbb"),false)
 			3:
-				outline(center,lerpf(.45,2.,age),.27*(1.-age)+.045,Color(Color("ffc36f"),.96*(1.-age)))
+				var radius:=3. if b.dark==5 else 2.
+				outline(center,lerpf(.45,radius,age),.27*(1.-age)+.045,Color(tint,.96*(1.-age)))
+				if b.light==5: impact(center+Vector3.UP*(.45+age),age,Color("fffab5"),true)
 				outline(center,lerpf(.25,1.62,age),.076,Color(tint,.77*(1.-age)))
 	for event in b.impacts:
 		var time:=Battle.IMPACT_LIFE-float(event[2])

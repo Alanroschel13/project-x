@@ -31,6 +31,13 @@ func run():
 	assert(node.prologue.shot==node.prologue.SEAL and not node.story_seen)
 	assert(not node.prologue.resonance.playing)
 	node._physics_process(8.1)
+	node._physics_process(60.)
+	node._input(advance)
+	assert(node.prologue.deciding() and not node.prologue.resonance.playing)
+	choice.position=node.prologue.OPTIONS[0].get_center()
+	node._input(choice)
+	assert(node.prologue.affinity==1)
+	node._physics_process(5.6)
 	assert(node.prologue.shot==node.prologue.REVEAL and not node.story_seen)
 	assert(node.prologue.resonance.playing)
 	node._physics_process(7.6)
@@ -38,7 +45,7 @@ func run():
 	assert(node.selecting and not node.prologue.visible and node.story_seen)
 	var story:=ConfigFile.new()
 	assert(story.load(node.story_path)==OK and story.get_value("opening","freixo_seen")==true)
-	assert(story.get_value("opening","villager")==1)
+	assert(story.get_value("opening","villager")==1 and story.get_value("opening","affinity1")==1)
 	var initial=node.selection
 	choice.position=node.GALLERY_BUTTON.get_center()
 	node._input(choice)
@@ -58,7 +65,7 @@ func run():
 		tap.position=Vector2(830,210+i*62)
 		node._input(tap)
 		node._physics_process(.016)
-		assert(node.view.hero.job==i and node.villager==1)
+		assert(node.view.hero.job==i and node.villager==1 and node.view.hero.resident==1)
 		var art=node.view.hero
 		for side in 4:
 			node.view.preview(side*PI/2,.016)
@@ -70,6 +77,7 @@ func run():
 		tap.position=Vector2(820,610)
 		node._input(tap)
 		var b=node.game
+		assert(b.affinity==1)
 		assert(not node.selecting and b.job==i and b.hp==b.Classes.HEALTH[i])
 		assert(b.path() not in paths)
 		paths.append(b.path())
@@ -125,8 +133,24 @@ func run():
 	choice.position=Vector2(320,640)
 	node._input(choice)
 	assert(node.prologue.visible and node.prologue.resident==0)
+	for step in node.prologue.DECISION: node._input(advance)
+	choice.position=node.prologue.OPTIONS[1].get_center()
+	node._input(choice)
+	assert(node.prologue.affinity==2)
 	node._input(replay_touch)
 	assert(story.load(node.story_path)==OK and story.get_value("opening","villager")==0)
+	assert(story.get_value("opening","affinity0")==2 and story.get_value("opening","affinity1")==1)
+	for mode in 3:
+		var fight=node.Battle.new()
+		fight.affinity=mode
+		fight.rage=100
+		fight.hero=fight.mobs[5].pos
+		fight.action(3)
+		assert(fight.mobs[5].life==[95,95,83][mode])
+		assert(fight.guard==[0.,1.,0.][mode])
+	node.enter()
+	assert(node.view.hero.resident==0)
+	check_tree(node,choice)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(node.story_path))
 	print("PASS: prólogo, salto por toque, 5 classes, alcance e perfis separados")
 	quit()
@@ -201,3 +225,46 @@ func check_support(battle:Script):
 	b.hero=b.START
 	b.action(0)
 	assert(b.rage==100)
+
+func check_tree(node,touch):
+	var b=node.game
+	b.xp=99
+	b.mobs[0].reset()
+	assert(not b.learn(0))
+	b.hit(b.mobs[0],100)
+	assert(b.rank()==2 and b.points()==1)
+	touch.position=node.TREE_BUTTON.get_center()
+	node._input(touch)
+	assert(node.evolving)
+	touch.position=node.talent_rect(0,2).get_center()
+	node._input(touch)
+	assert(b.dark==0)
+	touch.position=node.talent_rect(0,0).get_center()
+	node._input(touch)
+	assert(b.dark==1 and not b.dirty and not b.learn(1))
+	var reloaded=node.Battle.new()
+	reloaded.folder=b.folder
+	reloaded.job=b.job
+	reloaded.load_slot(b.slot)
+	assert(reloaded.dark==1 and reloaded.light==0 and reloaded.points()==0)
+	touch.position=node.REFUND.get_center()
+	node._input(touch)
+	assert(b.points()==1 and b.dark==0)
+	touch.position=node.BACK_BUTTON.get_center()
+	node._input(touch)
+	assert(not node.evolving)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(b.path()))
+	for side in 2:
+		var fight=node.Battle.new()
+		fight.xp=500
+		for tier in 5: assert(fight.learn(side))
+		assert(not fight.learn(side))
+		fight.hp=40
+		fight.rage=100
+		var target= fight.mobs[5]
+		fight.hero=target.pos+Vector2(250 if side==0 else 150,0)
+		fight.action(3)
+		if side==0:
+			assert(target.life==72 and fight.hp==40)
+		else:
+			assert(target.life==90 and fight.hp==65 and fight.guard==2.)

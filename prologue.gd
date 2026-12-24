@@ -12,6 +12,7 @@ const SHOTS:=[
 	[6.5,"A queda","Os frascos de Mael espalharam fogo pelos telhados.","Sob a névoa de Nerez, Veyr arrancou o sino. A vila desabou.",HOST],
 	[8.0,"O despertar","Uma criança gritou sob as pedras. Você estendeu a mão.","Por um instante, o barulho do desabamento cessou.",preload("res://Content/Prologue/ruinas.webp")],
 	[8.0,"O selo","Você viu a divindade selada dentro de si. Ela ainda dormia.","Uma centelha atravessou o ouro e ergueu a laje. A criança saiu.",preload("res://Content/Prologue/selo.png")],
+	[5.5,"Duas naturezas","","",preload("res://Content/Prologue/selo.png")],
 	[7.5,"A resposta do sino","Nas mãos de Veyr, o sino soou sozinho e disse seu nome.","“Encontrei você.”",HOST]
 ]
 const LIGHT:=Color("f0e4c8")
@@ -22,7 +23,11 @@ var elapsed:=0.
 
 var resident:=0
 const SEAL:=5
-const REVEAL:=6
+const DECISION:=6
+const REVEAL:=7
+const OPTIONS:=[Rect2(45,590,570,99),Rect2(665,590,570,99)]
+const VIOLET:=Color("d7afff")
+var affinity:=0
 var resonance:=AudioStreamPlayer.new()
 
 func _ready():
@@ -43,13 +48,23 @@ func _ready():
 
 func start(index:int):
 	resident=index
+	affinity=0
 	resonance.stop()
 	shot=0
 	elapsed=0.
 	show()
 	queue_redraw()
 
+func deciding() -> bool:
+	return shot==DECISION and affinity==0
+
+func choose(value:int):
+	affinity=value
+	elapsed=0.
+	queue_redraw()
+
 func advance():
+	if deciding(): return
 	shot+=1
 	if shot==REVEAL: resonance.play()
 	if shot>=SHOTS.size():
@@ -64,6 +79,7 @@ func end():
 	finished.emit()
 
 func tick(dt:float):
+	if deciding(): return
 	elapsed+=dt
 	if elapsed>=float(SHOTS[shot][0]):
 		advance()
@@ -73,9 +89,13 @@ func tick(dt:float):
 func handle(event:InputEvent):
 	if event is InputEventScreenTouch and event.pressed:
 		if SKIP.has_point(event.position): end()
+		elif deciding():
+			for i in OPTIONS.size():
+				if OPTIONS[i].has_point(event.position): choose(i+1)
 		else: advance()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_ESCAPE: end()
+		elif deciding() and event.keycode in [KEY_1,KEY_2]: choose(event.keycode-KEY_1+1)
 		elif event.keycode in [KEY_SPACE,KEY_ENTER]: advance()
 
 func _draw():
@@ -91,7 +111,7 @@ func _draw():
 	var scaled:=native*cover*zoom
 	var offset:=(SIZE-scaled)*.5+Vector2((p-.5)*18.,0.)
 	if shot==REVEAL: offset.y=270.-scaled.y*.18
-	if shot==SEAL: offset.y=91.-p*16.
+	if shot in [SEAL,DECISION]: offset.y=91.-p*16.
 	if shot==1: offset.y=92.-p*28.
 	if shot in [2,3]:
 		offset.x=0. if shot==2 else SIZE.x-scaled.x
@@ -99,11 +119,34 @@ func _draw():
 	draw_rect(Rect2(Vector2.ZERO,SIZE),INK)
 	draw_texture_rect(art,Rect2(offset,scaled),false)
 	var fade:=minf(smoothstep(0.,.52,elapsed),smoothstep(0.,.46,float(settings[0])-elapsed))
+	if shot==DECISION:
+		fade=1. if deciding() else smoothstep(0.,.46,float(settings[0])-elapsed)
+		if affinity!=0:
+			draw_rect(Rect2(Vector2.ZERO,SIZE),Color(Color("ffaa34") if affinity==1 else Color("5012bb"),.22))
 	draw_rect(Rect2(Vector2.ZERO,SIZE),Color(INK,1.-fade))
 	draw_rect(Rect2(0,0,1280,92),Color(INK,.89))
 	draw_rect(Rect2(0,519,1280,201),Color(INK,.93))
 	draw_rect(Rect2(45,527,60,3),GOLD)
 	text_at(Vector2(43,62),"PRÓLOGO · A QUEDA DE FREIXO",22,LIGHT)
+	draw_rect(SKIP,Color("28353b"),true)
+	draw_rect(SKIP,Color(GOLD,.62),false,1.)
+	text_at(SKIP.position+Vector2(19,30),"Pular prólogo",18,LIGHT)
+	if deciding():
+		text_at(Vector2(45,565),"A guarda se aproxima. Como você protege os sobreviventes?",28,LIGHT)
+		for i in OPTIONS.size():
+			var box:Rect2=OPTIONS[i]
+			var color:=GOLD if i==0 else VIOLET
+			draw_rect(box,Color("142339"))
+			draw_rect(box,color,false,2.)
+			text_at(box.position+Vector2(20,39),["1   Luz · Erguer uma barreira","2   Trevas · Atacar a guarda"][i],25,color)
+			text_at(box.position+Vector2(20,76),["Ruptura concede 1 s de proteção.","Ruptura causa 12 de dano extra."][i],20,LIGHT)
+		return
+	if shot==DECISION:
+		var light:=affinity==1
+		text_at(Vector2(44,579),"Luz" if light else "Trevas",38,GOLD if light else VIOLET)
+		text_at(Vector2(45,625),"A barreira segurou as flechas até a última família passar." if light else "Sua sombra derrubou a guarda. As famílias escaparam.",26,LIGHT)
+		text_at(Vector2(45,661),"No selo, a chama da divindade brilhou em ouro." if light else "No selo, a chama da divindade ficou violeta.",26,LIGHT)
+		return
 	text_at(Vector2(44,579),settings[1],38,GOLD)
 	text_at(Vector2(45,625),settings[2],26,LIGHT)
 	var line:String=settings[3]
@@ -111,9 +154,6 @@ func _draw():
 		line=["Naquela manhã, você levava lenha para o forno da vila.","Naquela manhã, você levava maçãs para a feira."][resident]
 	text_at(Vector2(45,661),line,26,LIGHT)
 	text_at(Vector2(1060,676),"Toque para avançar",18,Color("b8cbc7"))
-	draw_rect(SKIP,Color("28353b"),true)
-	draw_rect(SKIP,Color(GOLD,.62),false,1.)
-	text_at(SKIP.position+Vector2(19,30),"Pular prólogo",18,LIGHT)
 	for i in SHOTS.size():
 		draw_rect(Rect2(45+14*i,691,8,5),GOLD if i==shot else Color("728181"))
 

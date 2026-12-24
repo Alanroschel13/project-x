@@ -8,7 +8,9 @@ const MINT := Color("64e5ce")
 const RED := Color("ff775b")
 const ORBS := [Vector2(870,634),Vector2(917,520),Vector2(1017,440),Vector2(1140,411)]
 const PAD := Vector2(145,584)
-const SKILLS := ["Corte","Guarda","Cura","Ruptura"]
+const TREE_BUTTON:=Rect2(361,14,135,52)
+const REFUND:=Rect2(42,25,212,56)
+var evolving:=false
 const Classes=preload("res://classes.gd")
 const VILLAGERS=preload("res://Content/Prologue/moradores.png")
 const PORTRAITS=[Rect2(236,70,360,360),Rect2(1080,109,360,360)]
@@ -16,7 +18,7 @@ const OUTFITS=[preload("res://Docs/ArtDirection/Concepts/homem.png"),preload("re
 # As colunas da prancha seguem Tank, Archer, Warrior, Support, Magician.
 const COLUMNS=[0,2,1,3,4]
 const PREVIEW_MODE:=Rect2(18,16,185,42)
-var show_model:=false
+var show_model:=true
 const CHANGE:=Rect2(746,16,202,41)
 var villager:=0
 var choosing_origin:=true
@@ -35,6 +37,7 @@ const PROLOGUE_BUTTON:=Rect2(1031,16,158,41)
 var prologue:=preload("res://prologue.gd").new()
 var story_path:="user://aether_story.cfg"
 var story_seen:=false
+var affinities:=[0,0]
 
 var campaign:Battle
 var selecting:=true
@@ -56,11 +59,15 @@ func _ready() -> void:
 	prologue.finished.connect(finish_prologue)
 	var story:=ConfigFile.new()
 	if story.load(story_path)==OK:
+		for i in 2:
+			var value=story.get_value("opening","affinity%d"%i,0)
+			if typeof(value)==TYPE_INT and value in [1,2]: affinities[i]=value
 		var saved=story.get_value("opening","villager",-1)
 		if typeof(saved)==TYPE_INT and saved in [0,1]:
 			villager=saved
 			story_seen=story.get_value("opening","freixo_seen",false)==true
 			choosing_origin=not story_seen
+	view.choose(selection,villager)
 	view.preview(angle,0)
 	if choosing_origin: view.hide()
 	Engine.max_fps=60
@@ -85,6 +92,9 @@ func toggle_training():
 		campaign=game
 		game=Battle.new()
 		game.job=campaign.job
+		game.affinity=campaign.affinity
+		game.dark=campaign.dark
+		game.light=campaign.light
 		game.xp=campaign.xp
 		game.blade=campaign.blade
 		game.coat=campaign.coat
@@ -110,6 +120,14 @@ func _input(event:InputEvent) -> void:
 		return
 	if selecting:
 		select_input(event)
+		return
+	if evolving:
+		tree_input(event)
+		return
+	if game.safe() and game.active() and ((event is InputEventScreenTouch and event.pressed and TREE_BUTTON.has_point(event.position)) or (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_B)):
+		evolving=true
+		fingers.clear()
+		queue_redraw()
 		return
 	if (game.safe() or game.training) and (
 		(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_T)
@@ -148,7 +166,7 @@ func _physics_process(dt:float) -> void:
 	if prologue.visible:
 		prologue.tick(dt)
 		return
-	if choosing_origin or enemy_page>=0: return
+	if choosing_origin or enemy_page>=0 or evolving: return
 	if selecting:
 		view.preview(angle,dt)
 		queue_redraw()
@@ -211,7 +229,13 @@ func _draw() -> void:
 	if selecting:
 		draw_select()
 		return
+	if evolving:
+		draw_tree()
+		return
 	draw_combat()
+	if game.safe() and game.active():
+		panel(TREE_BUTTON,INK,GOLD,10)
+		label(361,47,135,"Evolução %d"%game.points(),18,GOLD)
 	var rim:=Color("c4a06c")
 	panel(Rect2(20,18,332,72),Color("0b1726dc"),rim,14)
 	draw_circle(Vector2(62,54),42,INK,true,-1,true)
@@ -268,7 +292,7 @@ func _draw() -> void:
 		orb(Vector2(1008,632),58,"Esquiva" if game.dodge<=0 else "%.1f"%game.dodge,MINT)
 		for i in 4:
 			var ready:bool=game.cooldown[i]<=0 and game.rage>=game.COST[i]
-			orb(ORBS[i],51,(Classes.SPECIAL[game.job] if i==0 else SKILLS[i]) if game.cooldown[i]<=0 else "%.1f s"%game.cooldown[i],GOLD if ready else Color("a4afbc"))
+			orb(ORBS[i],51,game.skill_name(i) if game.cooldown[i]<=0 else "%.1f s"%game.cooldown[i],GOLD if ready else Color("a4afbc"))
 	elif game.hp<=0:
 		panel(Rect2(402,298,476,84),INK,GOLD)
 		label(402,349,476,"Voltando ao abrigo…",30,GOLD)
@@ -276,7 +300,7 @@ func _draw() -> void:
 func pick(i:int):
 	selection=posmod(i,5)
 	angle=PI+.2
-	view.choose(selection)
+	view.choose(selection,villager)
 
 func enter():
 	choosing_origin=false
@@ -288,6 +312,7 @@ func enter():
 		next.job=selection
 		next.load_slot(game.slot)
 		game=next
+	game.affinity=affinities[villager]
 	view.yaw=0
 	view.hero.rotation.y=0
 	view.sync(game,0.)
@@ -295,7 +320,8 @@ func enter():
 
 func choose_origin(index:int):
 	villager=index
-	show_model=false
+	view.choose(selection,villager)
+	show_model=true
 	choosing_origin=false
 	story_seen=false
 	begin_prologue()
@@ -308,11 +334,13 @@ func begin_prologue():
 
 func finish_prologue():
 	view.show()
-	if not story_seen:
+	if not story_seen or prologue.affinity!=0:
+		if prologue.affinity!=0: affinities[villager]=prologue.affinity
 		story_seen=true
 		var story:=ConfigFile.new()
 		story.set_value("opening","freixo_seen",true)
 		story.set_value("opening","villager",villager)
+		for i in 2: story.set_value("opening","affinity%d"%i,affinities[i])
 		if story.save(story_path)!=OK:
 			push_warning("Não foi possível salvar a preferência do prólogo.")
 	queue_redraw()
@@ -404,7 +432,7 @@ func draw_select():
 	label(1031,43,158,"Ver prólogo",18,GOLD)
 	label(713,76,501,"A  P O N T E  D O S  N O M E S",17,GOLD)
 	label(710,130,504,"Escolha seu caminho",36)
-	label(710,164,504,"Veyr sabe seu nome. Como você vai enfrentá-lo?",18,GOLD)
+	label(710,164,504,["Ver prólogo para escolher Luz ou Trevas","Luz · Ruptura concede 1 s de proteção","Trevas · Ruptura causa 12 de dano extra"][affinities[villager]],18,GOLD)
 	for i in 5:
 		var y:=191+62*i
 		var chosen:=i==selection
@@ -517,3 +545,58 @@ func draw_ground_outline(outline:PackedVector2Array,tint:Color):
 		if view.cam.is_position_behind(world): return
 		points.append(view.cam.unproject_position(world))
 	draw_polyline(points,tint,2.5,true)
+
+func talent_rect(side:int,tier:int) -> Rect2:
+	return Rect2(63+604*side,165+99*tier,550,79)
+
+func tree_input(event:InputEvent):
+	var side:=-1
+	var refund:=false
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_ESCAPE,KEY_B: evolving=false
+			KEY_LEFT: side=0
+			KEY_RIGHT: side=1
+	elif event is InputEventScreenTouch and event.pressed:
+		if BACK_BUTTON.has_point(event.position): evolving=false
+		elif REFUND.has_point(event.position): refund=true
+		else:
+			for i in 2:
+				var tier:=game.dark if i==0 else game.light
+				if tier<5 and talent_rect(i,tier).has_point(event.position): side=i
+	if refund and game.dark+game.light>0:
+		game.dark=0
+		game.light=0
+		game.dirty=true
+	if side>=0: game.learn(side)
+	if game.dirty: game.save()
+	queue_redraw()
+
+func draw_tree():
+	draw_texture_rect(prologue.SHOTS[prologue.SEAL][4],Rect2(0,0,1280,720),false)
+	draw_rect(Rect2(0,0,1280,720),Color("080e20eb"))
+	panel(BACK_BUTTON,INK,GOLD,10)
+	label(1050,67,180,"Voltar",21,GOLD)
+	panel(REFUND,INK,Color("8393a8"),10)
+	label(42,61,212,"Redistribuir",20)
+	label(275,48,730,"Evolução do selo",32)
+	label(275,82,730,"Nível %d    ·    %d pontos disponíveis    ·    %d / 100 XP"%[game.rank(),game.points(),game.xp%100] if game.rank()<10 else "Nível máximo    ·    %d pontos disponíveis"%game.points(),19,GOLD)
+	for side in 2:
+		var level:=game.dark if side==0 else game.light
+		var hue:=Color("c699ff") if side==0 else GOLD
+		var x:=63+604*side
+		label(x,142,550,("TREVAS" if side==0 else "LUZ")+"   %d / 5"%level,24,hue)
+		draw_line(Vector2(x+36,190),Vector2(x+36,601),Color(hue,.52),3.)
+		for i in 5:
+			var rect:=talent_rect(side,i)
+			var y:=rect.position.y
+			var available:=i==level and game.points()>0
+			var owned:=i<level
+			var border:=hue if available or owned else Color("465166")
+			panel(rect,Color("35244a" if side==0 else "44331e") if owned else Color("101c30"),border,13)
+			draw_circle(Vector2(x+36,y+39),20,border)
+			label(x+12,y+46,48,"+" if available else str(i+1),22,INK)
+			draw_string(ThemeDB.fallback_font,Vector2(x+73,y+31),Battle.TALENTS[side][i][0],0,-1,21,hue)
+			draw_string(ThemeDB.fallback_font,Vector2(x+73,y+60),Battle.TALENTS[side][i][1],0,-1,17,Color.WHITE)
+			if owned: label(x+430,y+30,110,"Ativo",16,hue)
+	label(80,688,1120,"Falha ao salvar. Volte e confira o perfil." if game.dirty else "Ganhe 1 ponto por nível. Toque em + para aprender. Redistribuir devolve os pontos.",18,RED if game.dirty else Color.WHITE)

@@ -139,12 +139,13 @@ func sync(b,dt:float):
 			obj.modulate=(Color("ffcfad") if angry else Color.WHITE).lerp(Color("ff926d"),recoil)
 			obj.scale=Vector3.ONE*(1.-.10*sin(PI*recoil))
 
-func choose(index:int):
-	if hero.job==index: return
+func choose(index:int,resident:=0):
+	if hero.job==index and hero.resident==resident: return
 	remove_child(hero)
 	hero.queue_free()
 	hero=preload("res://hero.gd").new()
 	hero.job=index
+	hero.resident=resident
 	add_child(hero)
 
 func preview(angle:float,dt:float):

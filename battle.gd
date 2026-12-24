@@ -2,6 +2,41 @@ extends RefCounted
 
 const Classes=preload("res://classes.gd")
 var job:=1
+var affinity:=0
+var dark:=0
+var light:=0
+const TALENTS:=[
+	[["Gume sombrio","+6 de dano no terceiro golpe."],["Espinhos","Guarda causa 15 de dano ao redor."],["Voragem","Especial gera 8 de Fúria."],["Sifão","Cura drena 20 de dano do alvo."],["Eclipse","Ruptura alcança 3 m e ganha 18 de dano."]],
+	[["Alento","Terceiro golpe recupera 4 PV."],["Bastião","Guarda dura mais 1 segundo."],["Aurora","Especial protege por pelo menos 1 s."],["Renovar","Cura restaura 20 PV adicionais."],["Alvorada","Ruptura cura 25 PV e protege por 2 s."]]
+]
+
+func points() -> int:
+	return rank()-1-dark-light
+
+func learn(side:int) -> bool:
+	if not safe() or not active() or points()<=0 or side not in [0,1]: return false
+	if (dark if side==0 else light)>=5: return false
+	if side==0: dark+=1
+	else: light+=1
+	dirty=true
+	return true
+
+func skill_name(i:int) -> String:
+	if i==0: return Classes.SPECIAL[job]
+	if i==1:
+		if dark>=2 and light>=2: return "Égide"
+		if dark>=2: return "Espinhos"
+		if light>=2: return "Bastião"
+		return "Guarda"
+	if i==2:
+		if dark>=4 and light>=4: return "Elo"
+		if dark>=4: return "Sifão"
+		if light>=4: return "Renovar"
+		return "Cura"
+	if dark==5: return "Eclipse"
+	if light==5: return "Alvorada"
+	return "Ruptura"
+
 var training:=false
 const IMPACT_LIFE:=.56
 const RECOIL_TIME:=.22
@@ -71,6 +106,8 @@ func load_slot(n:int) -> void:
 	slot = n
 	blocked = true
 	var file := ConfigFile.new()
+	dark=0
+	light=0
 	if FileAccess.file_exists(path()):
 		if file.load(path()) != OK or file.get_value("hero","version",0) != 1:
 			return
@@ -82,6 +119,13 @@ func load_slot(n:int) -> void:
 				return
 		if p[0]>900 or maxi(p[1],p[2])>mini(2,floori(p[0]/100.0)):
 			return
+		var talents=file.get_value("hero","talents",[0,0])
+		if not talents is Array or talents.size()!=2: return
+		for level in talents:
+			if typeof(level)!=TYPE_INT or level<0 or level>5: return
+		if talents[0]+talents[1]>floori(p[0]/100.): return
+		dark=talents[0]
+		light=talents[1]
 		xp=p[0]
 		blade=p[1]
 		coat=p[2]
@@ -97,6 +141,7 @@ func save() -> void:
 		return
 	var file := ConfigFile.new()
 	file.set_value("hero","version",1)
+	file.set_value("hero","talents",[dark,light])
 	file.set_value("hero","progress",[xp,blade,coat])
 	var tmp := path()+".tmp"
 	if file.save(tmp)==OK:
@@ -194,10 +239,14 @@ func hit(m:Mob,amount:int):
 			m.respawn=1.6
 			return
 		m.respawn=45 if m.kind==5 else 25
+		var previous_rank:=rank()
 		xp=mini(900,xp+XP[m.kind])
 		dirty=true
 		message="%s   +%d XP"%[NAMES[m.kind],XP[m.kind]]
 		notice=1.7
+		if rank()>previous_rank:
+			message="Nível %d · +1 ponto de evolução"%rank()
+			notice=3.
 
 func equipment(i:int):
 	if not safe() or hp<=0: return
@@ -228,7 +277,8 @@ func equipment(i:int):
 func action(i:int):
 	if not active() or safe() or i<0 or i>3: return
 	if cooldown[i]>0 or rage<COST[i] or is_evading(): return
-	var target:=nearest(Classes.SPECIAL_RANGE[job] if i==0 else 200)
+	var radius:=300 if i==3 and dark==5 else 200
+	var target:=nearest(Classes.SPECIAL_RANGE[job] if i==0 else radius)
 	if (i==0 and job!=3 or i==3) and not target: return
 	if i==2 and hp==max_hp(): return
 	rage-=COST[i]
@@ -236,16 +286,29 @@ func action(i:int):
 	effect_skill=i
 	effect_time=.36
 	match i:
-		0: use_class_skill(target)
+		0:
+			use_class_skill(target)
+			if dark>=3: rage=mini(100,rage+8)
+			if light>=3: guard=maxf(guard,1.)
 		3:
 			face_target(target)
 			delay=.32
 			special_time=Classes.SPECIAL_DURATION
 			special_center=hero
 			for m in mobs:
-				if m.life>0 and m.pos.distance_to(hero)<=200: hit(m,55)
-		1: guard=1.5
-		2: hp=mini(max_hp(),hp+30)
+				if m.life>0 and m.pos.distance_to(hero)<=radius: hit(m,55+(12 if affinity==2 else 0)+(18 if dark==5 else 0))
+			if affinity==1: guard=maxf(guard,1.)
+			if light==5:
+				guard=maxf(guard,2.)
+				hp=mini(max_hp(),hp+25)
+		1:
+			guard=maxf(guard,2.5 if light>=2 else 1.5)
+			if dark>=2:
+				for m in mobs:
+					if m.life>0 and m.pos.distance_to(hero)<=200: hit(m,15)
+		2:
+			hp=mini(max_hp(),hp+(50 if light>=4 else 30))
+			if dark>=4 and target: hit(target,20)
 
 func face_target(target:Mob):
 	var direction:=hero.direction_to(target.pos)
@@ -400,7 +463,11 @@ func tick(dt:float,axis:Vector2,attack:bool,evade:bool):
 				for victim in mobs:
 					if victim!=target and victim.life>0 and victim.pos.distance_to(target.pos)<170:
 						hit(victim,12)
-			hit(target,26 if combo==3 and job==1 else Classes.DAMAGE[job])
+			var damage:int=26 if combo==3 and job==1 else Classes.DAMAGE[job]
+			if combo==3:
+				if dark>=1: damage+=6
+				if light>=1: hp=mini(max_hp(),hp+4)
+			hit(target,damage)
 			rage=mini(100,rage+10)
 	for m in mobs:
 		update_mob(m,dt)

@@ -1,14 +1,24 @@
 extends Node3D
 
-# Personagem esculpido a partir da arte (Tools/sculpt). O GLB traz as peças e
-# as articulações com os mesmos nomes nas cinco classes; aqui ficam as poses.
+var resident:=0
 const NAMES:=["tank","warrior","archer","support","mage"]
-const MODELS:=[preload("res://Content/Heroes/tank.glb"),preload("res://Content/Heroes/warrior.glb"),preload("res://Content/Heroes/archer.glb"),preload("res://Content/Heroes/mage.glb"),preload("res://Content/Heroes/mage.glb")]
+const MODELS:=[
+	[preload("res://Content/Avatars/m_tank.glb"),
+	 preload("res://Content/Avatars/m_warrior.glb"),
+	 preload("res://Content/Avatars/m_archer.glb"),
+	 preload("res://Content/Avatars/m_support.glb"),
+	 preload("res://Content/Avatars/m_mage.glb")],
+	[preload("res://Content/Avatars/f_tank.glb"),
+	 preload("res://Content/Avatars/f_warrior.glb"),
+	 preload("res://Content/Avatars/f_archer.glb"),
+	 preload("res://Content/Avatars/f_support.glb"),
+	 preload("res://Content/Avatars/f_mage.glb")],
+]
 # Ângulos em graus. A pose parada repete a da ilustração frontal.
 const STAND:=[
-	{arm_r=[30,0,16],elbow_r=[34,0,-14],arm_l=[16,0,-16],elbow_l=[40,0,34],weapon=[0,14,0],head=[2,0,0],leg_r=[0,-14,10],leg_l=[0,14,-10]},
-	{arm_r=[8,0,10],elbow_r=[18,0,0],arm_l=[6,0,-8],elbow_l=[18,0,0],weapon=[0,0,-8],head=[0,0,0],leg_r=[0,-8,5],leg_l=[0,8,-5]},
-	{arm_r=[26,0,-14],elbow_r=[34,0,-26],arm_l=[30,0,-6],elbow_l=[34,0,4],weapon=[-24,0,118],offhand=[-10,0,-140],head=[0,0,0],leg_r=[0,-14,8],leg_l=[0,14,-8]},
+	{arm_r=[12,0,12],elbow_r=[26,0,0],arm_l=[18,0,-14],elbow_l=[34,0,9],weapon=[0,0,-4],head=[2,0,0],leg_r=[0,-14,10],leg_l=[0,14,-10]},
+	{arm_r=[8,0,10],elbow_r=[18,0,0],arm_l=[6,0,-8],elbow_l=[18,0,0],weapon=[-12,0,-39],head=[0,0,0],leg_r=[0,-8,5],leg_l=[0,8,-5]},
+	{arm_r=[26,0,-14],elbow_r=[34,0,-26],arm_l=[30,0,-6],elbow_l=[34,0,4],weapon=[-70,0,28],offhand=[-10,0,15],head=[0,0,0],leg_r=[0,-14,8],leg_l=[0,14,-8]},
 	{arm_r=[8,0,24],elbow_r=[20,0,4],arm_l=[8,0,-24],elbow_l=[20,0,-4],weapon=[24,0,-148],offhand=[24,0,148],head=[4,0,0],leg_r=[4,-14,9],leg_l=[4,14,-9]},
 	{arm_l=[30,0,-30],elbow_l=[66,0,0],arm_r=[36,0,30],elbow_r=[40,0,10],weapon=[0,0,-5],head=[0,0,0],leg_r=[0,-10,4],leg_l=[0,10,-4]}]
 # Correndo, os braços seguem as poses laterais.
@@ -43,9 +53,10 @@ var lean:=0.
 const CLASS_SPEED=preload("res://classes.gd").SPEED
 
 func _ready():
-	var model:Node3D=MODELS[job].instantiate()
+	var model:Node3D=MODELS[resident][job].instantiate()
 	add_child(model)
-	preload("res://proportions.gd").apply(model,job)
+	var ponytail:=model.find_child("tail",true,false)
+	if ponytail: rest.tail=[ponytail,ponytail.position]
 	for key in ["root","body","head","cloth","weapon","offhand","arm_l","arm_r","elbow_l","elbow_r","leg_l","leg_r","knee_l","knee_r"]:
 		var node:Node3D=model.find_child(key,true,false)
 		if node==null and model.name==key: node=model
@@ -62,20 +73,10 @@ func _ready():
 		knees.append(rest["knee_"+side][0])
 		arms.append(rest["arm_"+side][0])
 		elbows.append(rest["elbow_"+side][0])
-	var ink:=ShaderMaterial.new()
-	ink.shader=preload("res://ink.gdshader")
-	paint.shader=preload("res://ink_art.gdshader")
-	paint.next_pass=ink
+	paint.shader=preload("res://avatar.gdshader")
+	paint.set_shader_parameter("portrait",preload("res://Content/Prologue/moradores.png"))
 	for mesh in model.find_children("*","MeshInstance3D",true,false):
-		var source:Material=mesh.mesh.surface_get_material(0)
-		paint.set_shader_parameter("art",source.albedo_texture)
-		if mesh.name.begins_with("head_eyes"):
-			var eye:=ShaderMaterial.new()
-			eye.shader=preload("res://ink_eye.gdshader")
-			eye.set_shader_parameter("art",source.albedo_texture)
-			mesh.material_override=eye
-			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		else: mesh.material_override=paint
+		mesh.material_override=paint
 	pose(0.,0.,0.,false)
 
 func turn(key:String,extra:=Vector3.ZERO):
@@ -110,6 +111,9 @@ func pose(dt:float,speed:float,attack:float,rolling:bool,roll_progress:=0.,turn_
 	turn("elbow_l",Vector3(.18*absf(stride)+.75*dip,0,0))
 	turn("elbow_r",Vector3(.14*absf(stride)+.75*dip,0,0))
 	turn("head")
+	if rest.has("tail"):
+		rest.tail[0].rotation=Vector3(-.22*gait-.09*sin(clock*3.),0,.17*stride+.045*breath)
+	if job==3: blade.position=rest.weapon[1]+Vector3.UP*.045*sin(clock*3.)
 	if cut>0.: strike(progress,cut)
 	aim("weapon",0 if job in [3,4] else 1,cut)
 	aim("offhand",0,cut)
@@ -168,7 +172,7 @@ func strike(progress:float,cut:float):
 			var raise:=sin(PI*clampf(progress*2.,0,1))*(1. if progress<.5 else 0.)
 			arms[1].rotation=arms[1].rotation.lerp(Vector3(1.5+.9*raise,(.5-progress)*1.9,.1),cut)
 			elbows[1].rotation=elbows[1].rotation.lerp(Vector3(.25,0,0),cut)
-			if job==3: arms[0].rotation=arms[0].rotation.lerp(Vector3(1.4,(progress-.5)*1.9,-.1),cut)
+
 		2:
 			arms[0].rotation=arms[0].rotation.lerp(Vector3(1.45,0,.15),cut)
 			elbows[0].rotation=elbows[0].rotation.lerp(Vector3(.1,0,0),cut)
