@@ -75,6 +75,11 @@ def portrait(female,tail=False):
             # Face artwork is at a different yaw on each side of Moradores.
             u=(1288 if female else 428)+x*(743 if female else 786)
             v=(380 if female else 341)-y*(725 if female else 775)+x*(51 if female else -33)
+            # Keep the illustrated valley behind the left jaw outside the face UVs.
+            if female:
+                edge=max(0,1-y/.117)
+                u+=edge*3+max(0,-x)*330*edge
+                v-=max(0,-x)*245*edge+edge*6
             coords.append((u/1672,v/941))
         grid.append(ring); uv.append(coords)
     m.grid(grid,'ffc79e',uv=uv)
@@ -155,17 +160,36 @@ def tunic(female,role,trim,stone):
             v=row+min(0,z)*max(0,j-6)*(-1.4)
             # Use the unbroken lower fabric across the back, with its own mantle.
             if z>0: v=max(185,v)
+            if female: v=max(177 if role in ('archer','support','mage') else 163,v)
             uvs.append((1+center/1150,v/647))
         grid.append(points); tex.append(uvs)
     m.grid(grid,'ffffff',tex)
     m.loft([(.43,.09,.077,0,0),(.518,.06,.061,0,0),(.66,.059,.057,0,-.012),
             (.694,.072,.064,0,-.014)],'ffc69c',24)
+    # Tailored yoke replaces the sky and skin around each painted neckline.
+    cloth={'warrior':'452f39','archer':'23513c','support':'ffecc9',
+           'mage':'332950','tank':'e5e4f8'}[role]
+    def yoke(t,q,bias=0):
+        front=max(0,math.cos(q))
+        edge=.411-.11*front**5 if not female else .384-.097*front**5
+        width=.219*(1-t)+.078*t+.03*math.sin(math.pi*t)
+        z=(.162-.078*t+.013*math.sin(math.pi*t))*math.cos(q)
+        return ((width+bias)*math.sin(q),edge*(1-t)+.496*t,-z-.013-bias)
+    for low,high,c in [(0,.04,trim),(.04,1,cloth)]:
+        m.grid([[yoke(t,a) for a in np.linspace(0,math.tau,49)]
+                 for t in np.linspace(low,high,9)],c,gloss=.15)
+    for s in (-1,1):
+        for q in [.25,.36]:
+            m.grid([[yoke(t,s*(q+delta+.45*t),.003) for delta in [0,.045]]
+                     for t in np.linspace(0,1,9)],trim,gloss=.8)
+    for z,r,c in [(-.167,.033,trim),(-.178,.021,stone)]:
+        m.loft([(.37-1.7*r,.001,.001,0,z),(.37,r,.013,0,z),(.37+r,.001,.001,0,z)],c,4,gloss=.8)
     # Upright collar opening at the throat.
     for s in [-1,1]:
         for lo,hi,col in [(0,.93,{'warrior':'a53235','mage':'302344','archer':'195043',
                                    'support':'f9e8d6','tank':'31477c'}[role]),(.93,1,trim)]:
-            m.grid([[(s*(.096+.029*t)*math.sin(a),.448+t*(.101-.032*math.cos(a)),
-                      -(.095+.012*t)*math.cos(a)) for a in np.linspace(.27,math.pi,20)]
+            m.grid([[(s*(.092+.015*t)*math.sin(a),.448+t*(.101-.032*math.cos(a)),
+                      -(.098+.006*t)*math.cos(a)) for a in np.linspace(.27,math.pi,20)]
                     for t in [lo,hi]],col,flip=s<0)
     # Offset leather belt with narrow metal piping.
     a=np.linspace(0,math.tau,49)
