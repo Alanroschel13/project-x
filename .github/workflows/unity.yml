@@ -1,0 +1,82 @@
+name: APK Unity
+
+on:
+  push:
+    branches: [main, unity/freixo]
+    paths: ['Unity/**', '.github/workflows/unity.yml']
+  pull_request:
+    paths: ['Unity/**', '.github/workflows/unity.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regras:
+    name: Regras e modelos (sem editor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq mono-mcs mono-runtime
+      - working-directory: Unity
+        run: |
+          mcs -out:Checks.exe Assets/Scripts/Opening.cs Assets/Scripts/Duel.cs Checks.cs
+          mono Checks.exe
+
+  apk:
+    name: APK ARM64
+    needs: regras
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Procurar a licença
+        id: licenca
+        run: |
+          if [ -n "$UNITY_LICENSE" ] && [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::APK não gerado: faltam os secrets UNITY_LICENSE, UNITY_EMAIL e UNITY_PASSWORD. Veja Unity/README.md."
+          fi
+
+      # A imagem do editor ocupa 7 GB comprimida; o runner traz SDKs que este build não usa.
+      - name: Liberar espaço em disco
+        if: steps.licenca.outputs.ok
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v7
+        if: steps.licenca.outputs.ok
+
+      - uses: actions/cache@v6
+        if: steps.licenca.outputs.ok
+        with:
+          path: Unity/Library
+          key: unity-android-${{ hashFiles('Unity/Assets/**', 'Unity/Packages/**', 'Unity/ProjectSettings/**') }}
+          restore-keys: unity-android-
+
+      # v5.0.1
+      - uses: game-ci/unity-builder@adaf7cd8f42fd48fbbf2d4f5f67ca30d87f819f1
+        if: steps.licenca.outputs.ok
+        with:
+          projectPath: Unity
+          targetPlatform: Android
+          buildMethod: FreixoBuild.Android
+          versioning: None
+
+      - uses: actions/upload-artifact@v7
+        if: steps.licenca.outputs.ok
+        with:
+          name: Freixo-APK
+          path: Unity/Builds/Freixo.apk
+          if-no-files-found: error
+          retention-days: 14
