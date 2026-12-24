@@ -9,6 +9,20 @@ Experimento offline independente do Godot. Abra esta pasta no Unity Hub com o ed
 3. Use WASD, botão direito do mouse para girar, espaço para ataque, E para especial, Q para guarda e cura, Shift para esquiva, R para Ruptura com 100 de Fúria. No celular arraste na esquerda, gire no centro direito e toque nos botões. Segure Ataque para encadear golpes em alcance. A esquiva usa a direção do movimento ou recua quando o controle está solto. A janela dura 0,32 s com recarga de 2,4 s. Na seleção, arraste sobre o herói para girá-lo.
 4. Avance até a sentinela. Saia do círculo antes do impacto ou use a guarda. Após a vitória, abra Evolução. A cada vitória até o nível 10 o perfil ganha um nível. A distância de pelo menos 10 m também libera o menu.
 
+## Câmeras na vila
+
+Use **2D**, **2,5D** ou **3D** na barra superior durante a partida. A tecla **C** alterna os modos no computador. O modo escolhido fica salvo no dispositivo. O zoom de cada modo é independente durante a sessão. Use pinça na metade direita, fora da interface, ou a roda do mouse.
+
+| Modo | Enquadramento | Movimento |
+|---|---|---|
+| 2D | Ortográfico vertical com uma seta dourada à frente do herói | Norte fixo no alto da tela |
+| 2,5D | Ortográfico isométrico com giro de 45° e inclinação de 35,26° | O direcional compensa a perspectiva inclinada |
+| 3D | Perspectiva em terceira pessoa, padrão inicial | Arraste à direita para girar e inclinar |
+
+Os três modos usam os mesmos modelos 3D, colisões, ataques e esquivas. A seleção de classes sempre usa perspectiva. Casas e copas que cobrem o herói são ocultadas temporariamente, mantendo a colisão das casas. O build testa projeção, enquadramento e controle nos extremos de zoom em 16:9, 20:9 e 4:3.
+
+No celular, alterne os modos enquanto anda e ataca, passe junto às casas, faça uma pinça em cada vista, volte à seleção e reabra o app para conferir a preferência.
+
 ## APK de desenvolvimento
 
 No editor, selecione Android em File → Build Profiles e use Switch Platform. Depois use **Freixo → Gerar APK de teste**. O comando valida os recursos antes do build e procura o manifesto, libunity.so e libil2cpp.so ARM64 no APK gerado.
@@ -64,6 +78,6 @@ Cada peça da roupa é um contorno sobre a arte, inflado em volume ou enrolado e
 
 ## Inspeção dos protagonistas
 
-Na seleção use **Aproximar**, arraste o modelo e alterne as classes. O zoom e o ângulo são preservados. Na vila, use dois dedos na metade direita fora dos botões, ou a roda do mouse. A câmera recua ao entrar em combate.
+Na seleção use **Aproximar**, arraste o modelo e alterne as classes. O zoom e o ângulo são preservados. Na vila, use dois dedos na metade direita fora dos botões, ou a roda do mouse. A câmera 3D recua ao entrar em combate.
 
 Checks.cs valida índices, números finitos e as coordenadas das texturas. Ainda é necessário verificar visualmente as costuras, a posição da arma durante o ataque e o desempenho no aparelho.

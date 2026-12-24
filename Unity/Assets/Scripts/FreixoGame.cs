@@ -12,15 +12,16 @@ namespace Freixo
         string SealKey => woman?"Freixo.f.seal":"Freixo.m.seal";
         Grove grove;
         Avatar avatar;
-        Transform enemy, warning, arc, shield;
+        Transform enemy, warning, arc, shield, pointer;
         Material paint;
         Camera cam;
         CharacterController motor;
         int job=1, stick=-1, drag=-1;
         bool woman, playing, tree, closeUp;
-        float portraitZoom, followDistance=4.54f;
+        float portraitZoom;
+        readonly FieldCamera view=new FieldCamera();
         int pinchA=-1,pinchB=-1;
-        float yaw, swing, pitch=18, impact, damageTime, swingRate;
+        float swing, impact, damageTime, swingRate;
         Vector3 rollDirection;
         int attackFinger=-1, damage;
         BattleHud hud;
@@ -34,6 +35,7 @@ namespace Freixo
         {
             Application.targetFrameRate=60;
             hud=new BattleHud();
+            view.Select(PlayerPrefs.GetInt(FieldCamera.Preference,(int)FieldCamera.View.Free));
         }
         void PrepareWorld()
         {
@@ -50,6 +52,13 @@ namespace Freixo
             stage="efeitos";
             warning=Ring(0xde3725,2);
             shield=Ring(0x77e5ff,.72f);
+            pointer=Ring(0xffdf85,1);
+            var arrow=pointer.GetComponent<LineRenderer>();
+            arrow.loop=false;
+            arrow.positionCount=3;
+            arrow.SetPosition(0,new Vector3(-.24f,0,.5f));
+            arrow.SetPosition(1,new Vector3(0,0,.79f));
+            arrow.SetPosition(2,new Vector3(.24f,0,.5f));
             arc=Ring(0xffbf45,1);
             arc.GetComponent<LineRenderer>().loop=false;
             stage="material do personagem";
@@ -102,6 +111,9 @@ namespace Freixo
             motor.height=2;
             motor.radius=.36f;
             motor.enabled=false;
+            pointer.gameObject.SetActive(false);
+            grove.RestoreVisibility();
+            cam.orthographic=false;
             FramePortrait();
             duel=new Duel(job,PlayerPrefs.GetInt(Key+"N",1),PlayerPrefs.GetInt(Key+"T"),PlayerPrefs.GetInt(Key+"L"),opening==null?Seal.Neutral:opening.Choice);
             warning.gameObject.SetActive(false);
@@ -133,8 +145,8 @@ namespace Freixo
             enemy.gameObject.SetActive(true);
             playing=true;
             tree=false;
-            swing=yaw=impact=damageTime=0;
-            pitch=18;
+            swing=impact=damageTime=0;
+            view.ResetRotation();
             arc.gameObject.SetActive(false);
             shield.gameObject.SetActive(false);
             ClearInput();
@@ -150,7 +162,7 @@ namespace Freixo
             {
                 // Start in the viewport, never on the stick, skill buttons or menu.
                 if(a.position.x<Screen.width*.45f || b.position.x<Screen.width*.45f ||
-                    a.position.y>Screen.height*.84f || b.position.y>Screen.height*.84f ||
+                    Logical(a.position).y<110 || Logical(b.position).y<110 ||
                     BattleHud.Hit(Logical(a.position))>=0 || BattleHud.Hit(Logical(b.position))>=0) return false;
                 pinchA=a.fingerId;
                 pinchB=b.fingerId;
@@ -159,21 +171,39 @@ namespace Freixo
             }
             float previous=Vector2.Distance(a.position-a.deltaPosition,b.position-b.deltaPosition);
             float delta=Vector2.Distance(a.position,b.position)-previous;
-            followDistance=Mathf.Clamp(followDistance-6*delta/Screen.height,2.45f,6.3f);
+            view.Zoom(-6*delta/Screen.height);
             return true;
+        }
+        void SwitchCamera(int index)
+        {
+            if(index==(int)view.Mode)return;
+            view.Select(index);
+            drag=pinchA=pinchB=-1;
+            PlayerPrefs.SetInt(FieldCamera.Preference,(int)view.Mode);
+            PlayerPrefs.Save();
         }
         void ReadInput()
         {
+            if(Input.GetKeyDown(KeyCode.C)) SwitchCamera(((int)view.Mode+1)%3);
+            // Read mode touches independently of IMGUI's single simulated mouse.
+            // A second thumb can switch the view while the other holds the stick.
+            for(int i=0;i<Input.touchCount;i++)
+            {
+                var touch=Input.GetTouch(i);
+                if(touch.phase!=TouchPhase.Began)continue;
+                int mode=BattleHud.CameraHit(Logical(touch.position));
+                if(mode>=0)SwitchCamera(mode);
+            }
             if(ZoomGesture())return;
             pinchA=pinchB=-1;
             if(!Application.isMobilePlatform)
-                followDistance=Mathf.Clamp(followDistance-Input.mouseScrollDelta.y*.34f,2.45f,6.3f);
+                view.Zoom(-Input.mouseScrollDelta.y*.34f);
             if(Input.touchCount==0) ClearInput();
             for(int i=0;i<Input.touchCount;i++)
             {
                 var t=Input.GetTouch(i);
                 int id=t.fingerId;
-                if(t.phase==TouchPhase.Began && t.position.y<Screen.height*.84f)
+                if(t.phase==TouchPhase.Began && Logical(t.position).y>=110)
                 {
                     int button=BattleHud.Hit(Logical(t.position));
                     if(button==0) attackFinger=id;
@@ -185,8 +215,7 @@ namespace Freixo
                 if(id==stick) axis=Vector2.ClampMagnitude((t.position-origin)/(Screen.height*.13f),1);
                 if(id==drag)
                 {
-                    yaw+=t.deltaPosition.x*180/Screen.width;
-                    pitch=Mathf.Clamp(pitch-t.deltaPosition.y*80/Screen.height,8,44);
+                    view.Orbit(t.deltaPosition.x*180/Screen.width,t.deltaPosition.y*80/Screen.height);
                 }
                 if(t.phase==TouchPhase.Ended || t.phase==TouchPhase.Canceled)
                 {
@@ -195,7 +224,7 @@ namespace Freixo
                     if(id==attackFinger) attackFinger=-1;
                 }
             }
-            if(!Application.isMobilePlatform && Input.GetMouseButton(1)) yaw+=Input.GetAxisRaw("Mouse X")*3;
+            if(!Application.isMobilePlatform && Input.GetMouseButton(1)) view.Orbit(Input.GetAxisRaw("Mouse X")*3,Input.GetAxisRaw("Mouse Y")*3);
             if(!Application.isMobilePlatform)
             {
                 int button=BattleHud.Hit(Logical(Input.mousePosition));
@@ -216,7 +245,7 @@ namespace Freixo
         {
             Vector2 v=axis;
             if(!Application.isMobilePlatform) v+=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
-            return Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(new Vector3(v.x,0,v.y),1);
+            return view.Move(v);
         }
         void Dodge()
         {
@@ -316,14 +345,12 @@ namespace Freixo
         void LateUpdate()
         {
             if(!playing || failure!=null)return;
-            float battle=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,7,Distance));
-            var orbit=Quaternion.Euler(0,yaw,0);
-            Vector3 focus=avatar.transform.position+Vector3.up*1.16f+orbit*new Vector3(.39f,0,.64f);
-            var offset=orbit*Quaternion.Euler(pitch+8*battle,0,0)*Vector3.back*(followDistance+.95f*battle-.16f*impact);
-            if(Physics.SphereCast(focus,.15f,offset.normalized,out var wall,offset.magnitude))
-                offset=offset.normalized*Mathf.Max(.55f,wall.distance-.12f);
-            cam.transform.position=focus+offset;
-            cam.transform.LookAt(focus+Vector3.up*(.035f*impact*Mathf.Sin(impact*12)));
+            var player=avatar.transform.position;
+            view.Frame(cam,player,enemy.position,!Ended,impact);
+            grove.Reveal(cam,player,enemy.position,!Ended && Distance<8);
+            bool map=view.Mode==FieldCamera.View.Top && !Ended;
+            if(pointer.gameObject.activeSelf!=map)pointer.gameObject.SetActive(map);
+            if(map)pointer.SetPositionAndRotation(player+Vector3.up*.07f,avatar.transform.rotation);
         }
         static bool Button(float x,float y,float w,string label) => GUI.Button(new Rect(x,y,w,66),label);
         void SceneArt(string key)
@@ -415,7 +442,12 @@ namespace Freixo
                 if(Button(655,575,385,"Voltar")) tree=false;
                 return;
             }
-            if((Ended || Distance>=10) && hud.Choice(new Rect(1000,25,240,56),"Evolução · "+duel.Points,true,20)){tree=true;ClearInput();return;}
+            if(!Ended)
+            {
+                int choice=hud.CameraBar((int)view.Mode);
+                if(choice>=0 && !Application.isMobilePlatform) SwitchCamera(choice);
+            }
+            if((Ended || Distance>=10) && hud.Choice(new Rect(1100,25,160,56),"Evolução · "+duel.Points,true,17)){tree=true;ClearInput();return;}
             if(Ended)
             {
                 GUI.Box(new Rect(400,210,480,295),duel.Enemy==0?"Freixo resistiu":"Você caiu");

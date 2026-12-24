@@ -108,6 +108,20 @@ namespace Freixo
             Text(new Vector2(990,55),"F R E I X O     /     "+seal.ToUpperInvariant(),16,Gold);
             Text(new Vector2(990,105),"Escolha seu caminho",34,Color.white);
         }
+        static readonly string[] ViewNames={"2D","2,5D","3D"};
+        static Rect CameraRect(int i)=>new Rect(830+i*88,25,82,56);
+        public static int CameraHit(Vector2 point)
+        {
+            for(int i=0;i<ViewNames.Length;i++) if(CameraRect(i).Contains(point)) return i;
+            return -1;
+        }
+        public int CameraBar(int selected)
+        {
+            int pressed=-1;
+            for(int i=0;i<ViewNames.Length;i++)
+                if(Choice(CameraRect(i),ViewNames[i],i==selected,19))pressed=i;
+            return pressed;
+        }
         public void Status(Duel d,float distance)
         {
             Fill(new Rect(32,25,370,81),Ink);

@@ -145,6 +145,60 @@ namespace Freixo
             }
             return e;
         }
+        // Hide only scenery on the sight line. Never disable a collider or move
+        // the orthographic camera through a roof (moving it closer cannot zoom).
+        sealed class Obstacle
+        {
+            readonly Renderer[] faces;
+            readonly Bounds bounds;
+            bool hidden;
+
+            public Obstacle(Transform group)
+            {
+                faces=group.GetComponentsInChildren<Renderer>();
+                var box=faces[0].bounds;
+                for(int i=1;i<faces.Length;i++)box.Encapsulate(faces[i].bounds);
+                box.Expand(.26f);
+                bounds=box;
+            }
+            public void SetHidden(bool value)
+            {
+                if(hidden==value)return;
+                hidden=value;
+                foreach(var face in faces)face.forceRenderingOff=hidden;
+            }
+            public bool Blocks(Sight sight)
+            {
+                return sight.length>0 && bounds.IntersectRay(sight.ray,out float hit) && hit<sight.length;
+            }
+        }
+        struct Sight
+        {
+            public Ray ray;
+            public float length;
+            public Sight(Camera camera,Vector3 target)
+            {
+                var point=camera.WorldToViewportPoint(target);
+                ray=camera.ViewportPointToRay(point);
+                length=point.z>0 && point.x>=0 && point.x<=1 && point.y>=0 && point.y<=1
+                    ? Vector3.Distance(ray.origin,target):0;
+            }
+        }
+        readonly List<Obstacle> obstacles=new List<Obstacle>();
+        public void RestoreVisibility()
+        {
+            foreach(var item in obstacles)item.SetHidden(false);
+        }
+        public void Reveal(Camera camera,Vector3 player,Vector3 enemy,bool combat)
+        {
+            var head=new Sight(camera,player+Vector3.up*1.85f);
+            var body=new Sight(camera,player+Vector3.up);
+            var feet=new Sight(camera,player+Vector3.up*.12f);
+            var foe=combat?new Sight(camera,enemy+Vector3.up*1.3f):default(Sight);
+            foreach(var item in obstacles)
+                item.SetHidden(item.Blocks(head)||item.Blocks(body)||item.Blocks(feet)||item.Blocks(foe));
+        }
+        void Canopy(Transform t) => obstacles.Add(new Obstacle(t));
         public void Plant()
         {
             const PrimitiveType box=PrimitiveType.Cube;
@@ -177,6 +231,7 @@ namespace Freixo
                         Piece(box,new Vector3(d*2.9f,1.6f,2.05f),new Vector3(.22f,3.2f,.2f),0x694632,h);
                     }
                     Piece(box,Vector3.up*3.52f,new Vector3(5.96f,1.84f,1.84f),0x86583e,h).Rotate(45,0,0);
+                    obstacles.Add(new Obstacle(h));
                 }
                 for(int i=-1;i<=1;i+=2)
                 {
@@ -186,7 +241,7 @@ namespace Freixo
                     {
                         float a=j*2.4f;
                         var center=pos+new Vector3(2*Mathf.Sin(a),4.5f+j*.42f,1.6f*Mathf.Cos(a));
-                        Piece(PrimitiveType.Sphere,center,new Vector3(5.4f,3.4f,4.5f),j<3?0x357554:j<5?0x68a759:0x9ac55d);
+                        Canopy(Piece(PrimitiveType.Sphere,center,new Vector3(5.4f,3.4f,4.5f),j<3?0x357554:j<5?0x68a759:0x9ac55d));
                     }
                 }
                 for(int i=0;i<32;i++)
@@ -195,7 +250,7 @@ namespace Freixo
                     if(i<10) p=new Vector3(rng.Next(-11,12),0,s*(19+rng.Next(6)));
                     float height=3+rng.Next(4);
                     Piece(PrimitiveType.Cylinder,p+Vector3.up*height/2,new Vector3(.7f,height/2,.7f),0x714836);
-                    Piece(PrimitiveType.Sphere,p+Vector3.up*height,new Vector3(5,4,5),i%2==0?0x317f64:0x61a54f);
+                    Canopy(Piece(PrimitiveType.Sphere,p+Vector3.up*height,new Vector3(5,4,5),i%2==0?0x317f64:0x61a54f));
                 }
             }
         }
