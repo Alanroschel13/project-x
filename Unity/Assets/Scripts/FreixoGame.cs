@@ -5,6 +5,9 @@ namespace Freixo
     public sealed class FreixoGame : MonoBehaviour
     {
         Duel duel;
+        Opening opening;
+        Texture2D illustration;
+        string SealKey => woman?"Freixo.f.seal":"Freixo.m.seal";
         Grove grove;
         Avatar avatar;
         Transform enemy, warning, arc, shield;
@@ -66,7 +69,7 @@ namespace Freixo
             motor.enabled=false;
             cam.transform.position=new Vector3(0,1.28f,-3.1f);
             cam.transform.LookAt(new Vector3(1,.98f,0));
-            duel=new Duel(job,PlayerPrefs.GetInt(Key+"N",1),PlayerPrefs.GetInt(Key+"T"),PlayerPrefs.GetInt(Key+"L"));
+            duel=new Duel(job,PlayerPrefs.GetInt(Key+"N",1),PlayerPrefs.GetInt(Key+"T"),PlayerPrefs.GetInt(Key+"L"),opening==null?Seal.Neutral:opening.Choice);
             warning.gameObject.SetActive(false);
             enemy.gameObject.SetActive(false);
             shield.gameObject.SetActive(false);
@@ -194,6 +197,54 @@ namespace Freixo
             cam.transform.LookAt(focus);
         }
         static bool Button(float x,float y,float w,string label) => GUI.Button(new Rect(x,y,w,66),label);
+        static string Ready(string name,float seconds)
+        {
+            return seconds>0 ? name+"  "+Mathf.CeilToInt(seconds)+"s" : name;
+        }
+        void SceneArt(string key)
+        {
+            if(!illustration || illustration.name!=key) illustration=Resources.Load<Texture2D>(key);
+            var matrix=GUI.matrix;
+            GUI.matrix=Matrix4x4.identity;
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.blackTexture);
+            GUI.matrix=matrix;
+            GUI.DrawTexture(new Rect(0,0,1280,720),illustration,ScaleMode.ScaleAndCrop);
+            var color=GUI.color;
+            GUI.color=new Color(.025f,.045f,.10f,.94f);
+            GUI.DrawTexture(new Rect(0,482,1280,238),Texture2D.whiteTexture);
+            GUI.color=color;
+        }
+        void Story()
+        {
+            if(opening==null)
+            {
+                SceneArt("Moradores");
+                GUI.Box(new Rect(60,505,1160,62),"FREIXO    /    Quem vai atender ao chamado do sino?");
+                bool man=Button(115,595,460,"Homem");
+                bool female=Button(705,595,460,"Mulher");
+                if(man || female)
+                {
+                    woman=female;
+                    opening=new Opening(PlayerPrefs.GetInt(SealKey));
+                }
+                return;
+            }
+            SceneArt(Opening.Art[opening.Frame]);
+            var text=new GUIStyle(GUI.skin.label){fontSize=27,alignment=TextAnchor.MiddleCenter,wordWrap=true};
+            GUI.Label(new Rect(72,488,1136,100),Opening.Lines[opening.Frame],text);
+            if(Button(1030,30,205,"Pular")) opening.Skip();
+            else if(opening.Deciding)
+            {
+                if(Button(60,606,565,"Trevas   ·   Ruptura causa +12 de dano")) opening.Decide(Seal.Shadow);
+                else if(Button(655,606,565,"Luz   ·   Ruptura protege por 1 s")) opening.Decide(Seal.Light);
+            }
+            else if(Button(815,606,395,opening.Frame==Opening.Art.Length-1?"Escolher classe":"Continuar")) opening.Advance();
+            if(!opening.Done) return;
+            PlayerPrefs.SetInt(SealKey,(int)opening.Choice);
+            PlayerPrefs.Save();
+            illustration=null;
+            Preview();
+        }
         void OnGUI()
         {
             if(duel==null)return;
@@ -202,9 +253,11 @@ namespace Freixo
             GUI.skin.button.fontSize=GUI.skin.box.fontSize=24;
             if(!playing)
             {
-                GUI.Box(new Rect(670,30,565,664),"FREIXO   /   Depois do ataque");
-                if(Button(700,90,245,"Homem")){woman=false; Preview();}
-                if(Button(960,90,245,"Mulher")){woman=true; Preview();}
+                if(opening==null || !opening.Done){Story(); return;}
+                string seal=opening.Choice==Seal.Shadow?"Trevas":opening.Choice==Seal.Light?"Luz":"Neutro";
+                GUI.Box(new Rect(670,30,565,664),"Escolha seu caminho    /    Selo · "+seal);
+                if(Button(700,90,245,"Trocar morador")){opening=null;return;}
+                if(Button(960,90,245,"Rever prólogo")){opening=new Opening((int)opening.Choice);return;}
                 for(int i=0;i<5;i++)
                     if(Button(700,175+76*i,505,(i==job?"◆  ":"")+Duel.Names[i]+"   ·   "+Duel.Skills[i])){job=i; Preview();}
                 if(Button(700,595,505,"Entrar na vila"))Begin();
@@ -233,9 +286,9 @@ namespace Freixo
                 return;
             }
             GUI.Box(new Rect(35,595,345,72),stick<0?"Arraste para andar":"Em movimento");
-            if(Button(808,496,198,"Guarda + cura") && !Application.isMobilePlatform) Strike(3);
-            if(Button(1020,496,215,"Ruptura") && !Application.isMobilePlatform) Strike(2);
-            if(Button(808,580,198,Duel.Skills[job]) && !Application.isMobilePlatform) Strike(1);
+            if(Button(808,496,198,Ready("Guarda + cura",duel.WardLeft)) && !Application.isMobilePlatform) Strike(3);
+            if(Button(1020,496,215,duel.Fury==100?"Ruptura pronta":"Ruptura "+duel.Fury+"%") && !Application.isMobilePlatform) Strike(2);
+            if(Button(808,580,198,Ready(Duel.Skills[job],duel.SkillLeft)) && !Application.isMobilePlatform) Strike(1);
             if(Button(1020,580,215,"Atacar") && !Application.isMobilePlatform) Strike(0);
         }
         static readonly string[] Dark={"Trevas · 3º golpe +6","Espinhos · 15 dano","Voragem · +8 Fúria","Sifão · 20 dano","Eclipse · +18 dano"};

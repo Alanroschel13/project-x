@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -26,6 +27,11 @@ public static class FreixoBuild
     public static void Prepare()
     {
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        ValidateContent();
+        Configure();
+    }
+    static void Configure()
+    {
         const string path="Assets/FreixoURP.asset";
         var pipeline=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
         if(!pipeline)
@@ -76,15 +82,39 @@ public static class FreixoBuild
         AssetDatabase.SaveAssets();
     }
 
+    static void ValidateContent()
+    {
+        string[] roles={"tank","warrior","archer","support","mage"};
+        foreach(string prefix in new[]{"m_","f_"})
+            foreach(string role in roles)
+                if(!Resources.Load<TextAsset>(prefix+role))
+                    throw new BuildFailedException("Modelo ausente: "+prefix+role);
+        foreach(string art in Freixo.Opening.Art)
+            if(!Resources.Load<Texture2D>(art)) throw new BuildFailedException("Cena ausente: "+art);
+        var shader=Resources.Load<Shader>("Paint");
+        if(!Resources.Load<Texture2D>("Moradores") || !shader || ShaderUtil.ShaderHasError(shader))
+            throw new BuildFailedException("Verifique o retrato e o shader Paint");
+    }
+
+    [MenuItem("Freixo/Gerar APK de teste")]
     public static void Android()
     {
         if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.Android)
             throw new BuildFailedException("Requer -buildTarget Android");
-        Prepare();
+        if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        ValidateContent();
+        Configure();
         Directory.CreateDirectory("Builds");
         EditorUserBuildSettings.buildAppBundle=false;
         EditorUserBuildSettings.androidBuildSubtarget=MobileTextureSubtarget.ASTC;
         var report=BuildPipeline.BuildPlayer(new[]{ScenePath},"Builds/Freixo.apk",BuildTarget.Android,BuildOptions.Development);
         if(report.summary.result!=BuildResult.Succeeded) throw new BuildFailedException(report.summary.result.ToString());
+        using(var file=File.OpenRead(report.summary.outputPath))
+        using(var apk=new ZipArchive(file,ZipArchiveMode.Read))
+        {
+            foreach(string name in new[]{"AndroidManifest.xml","lib/arm64-v8a/libunity.so","lib/arm64-v8a/libil2cpp.so"})
+                if(apk.GetEntry(name)==null) throw new BuildFailedException("APK incompleto: "+name);
+        }
+        Debug.Log("Freixo ARM64: "+report.summary.outputPath);
     }
 }

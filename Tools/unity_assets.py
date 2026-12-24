@@ -49,3 +49,20 @@ def convert(path):
 
 for path in sorted((root/'Content/Avatars').glob('*.glb')):
     convert(path)
+
+# Transcode the existing WebP frames for Unity's built-in texture importer.
+import subprocess
+import uuid
+for key in ('freixo','veyr','generais','ruinas','selo'):
+    target=out/(key+'.png')
+    source=root/'Content/Prologue'
+    if (source/target.name).exists():
+        shutil.copyfile(source/target.name,target)
+    else:
+        subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(source/(key+'.webp')),
+                        '-frames:v','1',str(target)],check=True)
+    meta=Path(str(target)+'.meta')
+    if not meta.exists():
+        settings=(out/'Moradores.png.meta').read_text().splitlines()
+        settings[1]='guid: '+uuid.uuid5(uuid.NAMESPACE_URL,'project-x/freixo/Assets/Resources/'+target.name).hex
+        meta.write_text('\n'.join(settings)+'\n')

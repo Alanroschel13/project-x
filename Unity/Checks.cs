@@ -8,6 +8,35 @@ class Checks
     static void Check(bool ok) { if(!ok) throw new Exception("Falha na verificação"); }
     static void Main()
     {
+        Check(Opening.Art.Length==Opening.Lines.Length);
+        foreach(string key in Opening.Art)
+            Check(File.Exists("Assets/Resources/"+key+".png"));
+        foreach(var choice in new[]{Seal.Neutral,Seal.Light,Seal.Shadow})
+        {
+            var story=new Opening((int)choice);
+            story.Skip();
+            Check(story.Done && story.Choice==choice);
+            story=new Opening(0);
+            for(int i=0;i<6;i++) story.Advance();
+            Check(story.Deciding && !story.Done);
+            story.Decide(choice);
+            if(choice==Seal.Neutral) {Check(story.Deciding); story.Skip();}
+            else story.Advance();
+            Check(story.Done && story.Choice==choice);
+            for(int job=0;job<5;job++)
+            {
+                var test=new Duel(job,affinity:story.Choice);
+                for(int i=0;i<5;i++){ Check(test.Attack(0,1)); test.Tick(1,4); }
+                Check(test.Attack(2,1));
+                Check(test.Guard==(choice==Seal.Light?1:0));
+                if(job==0) Check(test.Enemy==(choice==Seal.Shadow?0:10));
+            }
+            var combined=new Duel(0,6,5,0,choice);
+            for(int i=0;i<5;i++){Check(combined.Attack(0,1));combined.Tick(1,4);}
+            Check(combined.Attack(2,2.8f) && combined.Enemy==0);
+            Check(combined.Guard==(choice==Seal.Light?1:0));
+        }
+        Console.WriteLine("PASS prologue, skip, choice, 15 affinity/class combinations and mixed talents");
         var files=Directory.GetFiles("Assets/Resources","*.bytes");
         Check(files.Length==10);
         foreach(var f in files)

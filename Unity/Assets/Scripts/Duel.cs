@@ -13,6 +13,7 @@ namespace Freixo
         static readonly float[] Reach = {1.76f,1.76f,7.10f,5.20f,5.65f};
         static readonly float[] Special = {2.15f,2.8f,7.1f,1.8f,5.65f};
         public readonly int Job;
+        public readonly Seal Affinity;
         public int Level {get; private set;}
         public int Dark {get; private set;}
         public int Light {get; private set;}
@@ -28,10 +29,11 @@ namespace Freixo
         float rest, comboTime;
         int combo;
 
-        public Duel(int job, int level=1, int dark=0, int light=0)
+        public Duel(int job, int level=1, int dark=0, int light=0, Seal affinity=Seal.Neutral)
         {
             if(job<0 || job>=Names.Length) throw new ArgumentOutOfRangeException();
             Job=job;
+            Affinity=affinity;
             Level=Math.Max(1,Math.Min(10,level));
             Dark=Math.Max(0,Math.Min(Math.Min(5,Level-1),dark));
             Light=Math.Max(0,Math.Min(Math.Min(5,Points),light));
@@ -86,7 +88,8 @@ namespace Freixo
             {
                 if(Fury<100 || distance>(Dark==5?3f:2f)) return false;
                 Fury=0;
-                power+=55+(Dark==5?18:0);
+                power+=55+(Dark==5?18:0)+(Affinity==Seal.Shadow?12:0);
+                if(Affinity==Seal.Light) Guard=Math.Max(Guard,1);
                 if(Light==5) { Heal(25); Guard=2; }
                 RecoveryLeft=.5f;
             }
