@@ -112,15 +112,16 @@ public static class FreixoBuild
         string[] roles={"tank","warrior","archer","support","mage"};
         foreach(string prefix in new[]{"m_","f_"})
             foreach(string role in roles)
-                if(!Resources.Load<TextAsset>(prefix+role))
-                    throw new BuildFailedException("Modelo ausente: "+prefix+role);
+                if(!Resources.Load<TextAsset>(prefix+role) || !Resources.Load<Texture2D>("h_"+prefix+role))
+                    throw new BuildFailedException("Modelo ou pintura ausente: "+prefix+role);
         foreach(string art in Freixo.Opening.Art)
             if(!Resources.Load<Texture2D>(art)) throw new BuildFailedException("Cena ausente: "+art);
-        foreach(string sheet in new[]{"homem","mulher"})
-            if(!Resources.Load<Texture2D>(sheet)) throw new BuildFailedException("Traje ausente: "+sheet);
-        var shader=Resources.Load<Shader>("Paint");
-        if(!Resources.Load<Texture2D>("Moradores") || !shader || ShaderUtil.ShaderHasError(shader))
-            throw new BuildFailedException("Verifique o retrato e o shader Paint");
+        if(!Resources.Load<Texture2D>("Moradores")) throw new BuildFailedException("Retrato ausente: Moradores");
+        foreach(string name in new[]{"Paint","Hero"})
+        {
+            var shader=Resources.Load<Shader>(name);
+            if(!shader || ShaderUtil.ShaderHasError(shader)) throw new BuildFailedException("Verifique o shader "+name);
+        }
     }
 
     [MenuItem("Freixo/Gerar APK de teste")]

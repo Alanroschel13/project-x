@@ -53,10 +53,9 @@ namespace Freixo
             arc=Ring(0xffbf45,1);
             arc.GetComponent<LineRenderer>().loop=false;
             stage="material do personagem";
-            var shader=Resources.Load<Shader>("Paint");
-            if(!shader || !shader.isSupported) throw new System.InvalidOperationException("Shader Paint indisponível");
+            var shader=Resources.Load<Shader>("Hero");
+            if(!shader || !shader.isSupported) throw new System.InvalidOperationException("Shader Hero indisponível");
             paint=new Material(shader);
-            paint.mainTexture=Resources.Load<Texture2D>("Moradores");
         }
         void OnDestroy(){hud?.Dispose();if(paint) Destroy(paint);}
         Transform Ring(int color,float radius)

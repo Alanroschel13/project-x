@@ -25,7 +25,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq mono-mcs mono-runtime
       - working-directory: Unity
         run: |
-          mcs -out:Checks.exe Assets/Scripts/Opening.cs Assets/Scripts/Duel.cs Checks.cs
+          mcs -out:Checks.exe Assets/Scripts/Opening.cs Assets/Scripts/Duel.cs Assets/Scripts/Stance.cs Checks.cs
           mono Checks.exe
 
   apk:

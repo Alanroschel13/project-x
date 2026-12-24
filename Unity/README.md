@@ -37,11 +37,23 @@ Depois, cada alteração em `Unity/` gera um APK novo. Abra a execução em Acti
 ## Verificação sem editor
 
 ```sh
-mcs -out:Checks.exe Assets/Scripts/Opening.cs Assets/Scripts/Duel.cs Checks.cs
+mcs -out:Checks.exe Assets/Scripts/Opening.cs Assets/Scripts/Duel.cs Assets/Scripts/Stance.cs Checks.cs
 mono Checks.exe
 ```
 
-O verificador lê as dez malhas e testa as regras de duelo. Para gerar os arquivos novamente, use NumPy, FFmpeg e Python 3.10 ou superior e execute `python3 ../Tools/unity_assets.py`. O módulo unity_tailor.py adapta os trajes apenas para a Unity. O conversor aceita apenas o layout de Tools/avatars.py.
+O verificador lê as dez malhas e testa as regras de duelo. Ele também percorre a animação (`Stance.cs`): parado, o herói fica exatamente na pose da ilustração.
+
+## Heróis
+
+Os dez personagens saem das ilustrações `Docs/ArtDirection/Concepts/homem.png` e `mulher.png`:
+
+```sh
+pip install numpy scipy opencv-python-headless
+python3 ../Tools/heroes/build.py            # todos
+python3 ../Tools/heroes/build.py m_warrior  # apenas um
+```
+
+Cada peça da roupa é um contorno sobre a arte, inflado em volume ou enrolado em torno do corpo, com a própria pintura como textura. Costas e áreas cobertas são pintadas com os mesmos tecidos e emblemas. O rosto vem do retrato `Moradores.png` e o cabelo é feito de mechas 3D. Cada herói gera um modelo `<nome>.bytes` e uma textura `h_<nome>.png`, desenhados pelo shader `Hero`. **Não edite esses arquivos à mão** e não execute `Tools/unity_assets.py`: ele pertence à versão anterior e sobrescreveria os modelos.
 
 ## Critérios pendentes
 
@@ -54,4 +66,4 @@ O verificador lê as dez malhas e testa as regras de duelo. Para gerar os arquiv
 
 Na seleção use **Aproximar**, arraste o modelo e alterne as classes. O zoom e o ângulo são preservados. Na vila, use dois dedos na metade direita fora dos botões, ou a roda do mouse. A câmera recua ao entrar em combate.
 
-O conversor usa as superfícies de Tools/unity_portrait.py e o acabamento de Tools/unity_tailor.py. Cada protagonista tem uma cabeça compartilhada entre classes. As ilustrações em Docs/ArtDirection/Concepts fornecem o tecido frontal. A capa, os cabelos e os acessórios são geometria 3D. Checks.cs valida índices, números finitos e as coordenadas das texturas. Ainda é necessário verificar visualmente as costuras, a posição da arma durante o ataque e o desempenho no aparelho.
+Checks.cs valida índices, números finitos e as coordenadas das texturas. Ainda é necessário verificar visualmente as costuras, a posição da arma durante o ataque e o desempenho no aparelho.
