@@ -4,6 +4,8 @@ namespace Freixo
 {
     public sealed class FreixoGame : MonoBehaviour
     {
+        string failure;
+        string stage;
         Duel duel;
         Opening opening;
         Texture2D illustration;
@@ -24,18 +26,29 @@ namespace Freixo
         void Start()
         {
             Application.targetFrameRate=60;
+        }
+        void PrepareWorld()
+        {
+            stage="câmera";
             cam=Camera.main;
-            grove=gameObject.AddComponent<Grove>();
+            if(!cam) throw new System.InvalidOperationException("Câmera principal ausente");
+            stage="vila";
+            if(!TryGetComponent<Grove>(out grove) || !grove.HasAssets)
+                throw new System.InvalidOperationException("Recursos da vila ausentes");
             grove.Plant();
+            stage="sentinela";
             enemy=grove.Sentinel();
             enemy.gameObject.SetActive(false);
+            stage="efeitos";
             warning=Ring(0xde3725,2);
             shield=Ring(0x77e5ff,.72f);
             arc=Ring(0xffbf45,1);
             arc.GetComponent<LineRenderer>().loop=false;
-            paint=new Material(Resources.Load<Shader>("Paint"));
+            stage="material do personagem";
+            var shader=Resources.Load<Shader>("Paint");
+            if(!shader || !shader.isSupported) throw new System.InvalidOperationException("Shader Paint indisponível");
+            paint=new Material(shader);
             paint.mainTexture=Resources.Load<Texture2D>("Moradores");
-            Preview();
         }
         void OnDestroy(){if(paint) Destroy(paint);}
         Transform Ring(int color,float radius)
@@ -57,6 +70,20 @@ namespace Freixo
             return t;
         }
         void Preview()
+        {
+            try
+            {
+                if(!paint) PrepareWorld();
+                stage="personagem "+Duel.Names[job];
+                LoadAvatar();
+            }
+            catch(System.Exception error)
+            {
+                failure="Falha ao carregar "+stage+" — "+error.GetType().Name+" · "+error.Message;
+                Debug.LogException(error,this);
+            }
+        }
+        void LoadAvatar()
         {
             if(avatar) Destroy(avatar.gameObject);
             avatar=new GameObject("Morador").AddComponent<Avatar>();
@@ -157,6 +184,7 @@ namespace Freixo
         }
         void Update()
         {
+            if(failure!=null || duel==null || opening==null || !opening.Done) return;
             if(!playing){avatar.Pose(0,0);return;}
             if(tree) return;
             float dt=Time.deltaTime;
@@ -188,7 +216,7 @@ namespace Freixo
         }
         void LateUpdate()
         {
-            if(!playing)return;
+            if(!playing || failure!=null)return;
             Vector3 focus=avatar.transform.position+Vector3.up*1.25f;
             var offset=Quaternion.Euler(0,yaw,0)*new Vector3(.56f,1.75f,-4.6f);
             if(Physics.SphereCast(focus,.15f,offset.normalized,out var wall,offset.magnitude))
@@ -247,10 +275,17 @@ namespace Freixo
         }
         void OnGUI()
         {
-            if(duel==null)return;
             float scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2,0),Quaternion.identity,Vector3.one*scale);
             GUI.skin.button.fontSize=GUI.skin.box.fontSize=24;
+            if(failure!=null)
+            {
+                var panel=new GUIStyle(GUI.skin.box){wordWrap=true,alignment=TextAnchor.MiddleCenter};
+                GUI.Box(new Rect(90,190,1100,225),failure,panel);
+                if(Button(425,445,430,"Reiniciar"))
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+                return;
+            }
             if(!playing)
             {
                 if(opening==null || !opening.Done){Story(); return;}

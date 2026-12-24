@@ -30,6 +30,19 @@ public static class FreixoBuild
         ValidateContent();
         Configure();
     }
+    static Mesh Shape(PrimitiveType type)
+    {
+        var primitive=GameObject.CreatePrimitive(type);
+        try
+        {
+            var mesh=primitive.GetComponent<MeshFilter>().sharedMesh;
+            if(!mesh || !EditorUtility.IsPersistent(mesh))
+                throw new BuildFailedException("Malha ausente: "+type);
+            return mesh;
+        }
+        finally { UnityEngine.Object.DestroyImmediate(primitive); }
+    }
+
     static void Configure()
     {
         const string path="Assets/FreixoURP.asset";
@@ -75,9 +88,21 @@ public static class FreixoBuild
             RenderSettings.fogStartDistance=12;
             RenderSettings.fogEndDistance=42;
             new GameObject("Freixo").AddComponent<Freixo.FreixoGame>();
-            if(!EditorSceneManager.SaveScene(scene,ScenePath)) throw new BuildFailedException(ScenePath);
+
         }
         else EditorSceneManager.OpenScene(ScenePath);
+        var game=UnityEngine.Object.FindFirstObjectByType<Freixo.FreixoGame>();
+        if(!game || !Camera.main) throw new BuildFailedException("Cena sem controlador ou câmera principal");
+        if(!game.TryGetComponent<Freixo.Grove>(out var grove)) grove=game.gameObject.AddComponent<Freixo.Grove>();
+        grove.Bind(Shape(PrimitiveType.Cube),Shape(PrimitiveType.Sphere),
+                   Shape(PrimitiveType.Cylinder),Shape(PrimitiveType.Capsule),
+                   AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Village.mat"));
+        EditorUtility.SetDirty(grove);
+        if(!EditorSceneManager.SaveScene(game.gameObject.scene,ScenePath)) throw new BuildFailedException(ScenePath);
+        EditorSceneManager.OpenScene(ScenePath);
+        var saved=UnityEngine.Object.FindFirstObjectByType<Freixo.FreixoGame>();
+        if(!saved || !saved.TryGetComponent<Freixo.Grove>(out var scenery) || !scenery.HasAssets)
+            throw new BuildFailedException("Referências da vila perdidas ao salvar Freixo");
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
         AssetDatabase.SaveAssets();
     }

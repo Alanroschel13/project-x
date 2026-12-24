@@ -5,21 +5,47 @@ namespace Freixo
 {
     public sealed class Grove : MonoBehaviour
     {
+        // Bound by FreixoBuild. No default primitive material or optional colliders in the player.
+        [SerializeField] Mesh cube, sphere, cylinder, capsule;
+        [SerializeField] Material village;
+        public bool HasAssets => cube && sphere && cylinder && capsule && village && village.shader;
+#if UNITY_EDITOR
+        public void Bind(Mesh box,Mesh ball,Mesh trunk,Mesh body,Material material)
+        {
+            cube=box;
+            sphere=ball;
+            cylinder=trunk;
+            capsule=body;
+            village=material;
+        }
+#endif
+        Mesh Shape(PrimitiveType type)
+        {
+            switch(type)
+            {
+                case PrimitiveType.Cube: return cube;
+                case PrimitiveType.Sphere: return sphere;
+                case PrimitiveType.Cylinder: return cylinder;
+                case PrimitiveType.Capsule: return capsule;
+                default: throw new System.ArgumentOutOfRangeException(nameof(type));
+            }
+        }
         readonly Dictionary<int,Material> palette=new Dictionary<int,Material>();
         public Transform Piece(PrimitiveType type,Vector3 pos,Vector3 size,int color,Transform parent=null,bool solid=false)
         {
-            var go=GameObject.CreatePrimitive(type);
+            var go=new GameObject(type.ToString());
+            go.AddComponent<MeshFilter>().sharedMesh=Shape(type);
             go.transform.SetParent(parent?parent:transform,false);
             go.transform.localPosition=pos;
             go.transform.localScale=size;
-            go.GetComponent<Collider>().enabled=solid;
+            if(solid) go.AddComponent<BoxCollider>();
             if(!palette.TryGetValue(color,out var mat))
             {
-                mat=new Material(Resources.Load<Material>("Village"));
+                mat=new Material(village);
                 mat.color=new Color32((byte)(color>>16),(byte)(color>>8),(byte)color,255);
                 palette.Add(color,mat);
             }
-            go.GetComponent<Renderer>().sharedMaterial=mat;
+            go.AddComponent<MeshRenderer>().sharedMaterial=mat;
             return go.transform;
         }
         void OnDestroy(){foreach(var mat in palette.Values) Destroy(mat);}
