@@ -72,6 +72,13 @@ class Checks
             d.Restart();
             d.Tick(.1f,1);
             Check(d.Windup>0);
+            d.Tick(.65f,1);
+            Check(d.Dodge() && !d.Dodge() && !d.Attack(0,1));
+            d.Tick(.2f,1);
+            Check(d.Hp==d.MaxHp && d.RollTime>0);
+            d.Restart();
+            Check(d.RollLeft==0);
+            d.Tick(.1f,1);
             d.Tick(1,3);
             Check(d.Hp==d.MaxHp);
             d.Tick(2,1);

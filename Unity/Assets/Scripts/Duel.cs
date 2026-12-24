@@ -28,6 +28,17 @@ namespace Freixo
         public float Windup {get; private set;}
         float rest, comboTime;
         int combo;
+        public int Combo => combo;
+        public float RollLeft {get; private set;}
+        public float RollTime {get; private set;}
+        public bool Dodge()
+        {
+            if(RollLeft>0 || Hp<=0 || Enemy<=0) return false;
+            RollTime=.32f;
+            RollLeft=2.4f;
+            RecoveryLeft=.32f;
+            return true;
+        }
 
         public Duel(int job, int level=1, int dark=0, int light=0, Seal affinity=Seal.Neutral)
         {
@@ -44,7 +55,7 @@ namespace Freixo
             Enemy=120;
             Hp=MaxHp;
             Fury=combo=0;
-            WardLeft=rest=Windup=Guard=RecoveryLeft=SkillLeft=comboTime=0;
+            RollLeft=RollTime=WardLeft=rest=Windup=Guard=RecoveryLeft=SkillLeft=comboTime=0;
         }
         public bool Learn(bool shadow)
         {
@@ -109,6 +120,8 @@ namespace Freixo
         public void Tick(float dt,float distance)
         {
             if(Hp==0 || Enemy==0) return;
+            RollTime=Math.Max(0,RollTime-dt);
+            RollLeft=Math.Max(0,RollLeft-dt);
             RecoveryLeft=Math.Max(0,RecoveryLeft-dt);
             SkillLeft=Math.Max(0,SkillLeft-dt);
             WardLeft=Math.Max(0,WardLeft-dt);
@@ -120,7 +133,7 @@ namespace Freixo
                 Windup=Math.Max(0,Windup-dt);
                 if(Windup==0)
                 {
-                    if(distance<=2 && Guard<=0) Hp=Math.Max(0,Hp-16);
+                    if(distance<=2 && Guard<=0 && RollTime<=0) Hp=Math.Max(0,Hp-16);
                     rest=1.2f;
                 }
             }

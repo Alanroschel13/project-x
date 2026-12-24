@@ -6,7 +6,7 @@ Experimento offline independente do Godot. Abra esta pasta no Unity Hub com o ed
 
 1. Aguarde o fim da importação e escolha **Freixo → Preparar vila**. O comando cria o renderizador, materiais e a cena Freixo. Os objetos da vila surgem em tempo de execução.
 2. Pressione Play em 16:9 horizontal. Escolha um dos dois moradores e avance pelos seis quadros do ataque. No selo, escolha Trevas (+12 de dano na Ruptura) ou Luz (pelo menos 1 s de proteção). Depois escolha a classe. Pular antes da escolha preserva a afinidade anterior do morador ou deixa o selo neutro. Rever o prólogo permite trocar a afinidade sem gastar pontos.
-3. Use WASD, botão direito do mouse para girar, espaço para ataque, E para especial, Q para guarda e cura, R para Ruptura com 100 de Fúria. No celular arraste na esquerda, gire no centro direito e toque nos botões.
+3. Use WASD, botão direito do mouse para girar, espaço para ataque, E para especial, Q para guarda e cura, Shift para esquiva, R para Ruptura com 100 de Fúria. No celular arraste na esquerda, gire no centro direito e toque nos botões. Segure Ataque para encadear golpes em alcance. A esquiva usa a direção do movimento ou recua quando o controle está solto. A janela dura 0,32 s com recarga de 2,4 s. Na seleção, arraste sobre o herói para girá-lo.
 4. Avance até a sentinela. Saia do círculo antes do impacto ou use a guarda. Após a vitória, abra Evolução. A cada vitória até o nível 10 o perfil ganha um nível. A distância de pelo menos 10 m também libera o menu.
 
 ## APK de desenvolvimento
@@ -41,7 +41,7 @@ mcs -out:Checks.exe Assets/Scripts/Opening.cs Assets/Scripts/Duel.cs Checks.cs
 mono Checks.exe
 ```
 
-O verificador lê as dez malhas e testa as regras de duelo. Para gerar os arquivos novamente, use FFmpeg e Python 3.10 ou superior e execute `python3 ../Tools/unity_assets.py`. O conversor aceita apenas o layout de Tools/avatars.py.
+O verificador lê as dez malhas e testa as regras de duelo. Para gerar os arquivos novamente, use NumPy, FFmpeg e Python 3.10 ou superior e execute `python3 ../Tools/unity_assets.py`. O módulo unity_tailor.py adapta os trajes apenas para a Unity. O conversor aceita apenas o layout de Tools/avatars.py.
 
 ## Critérios pendentes
 
