@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Freixo
 {
-    public sealed class FreixoGame : MonoBehaviour
+    public sealed partial class FreixoGame : MonoBehaviour
     {
         string failure;
         string stage;
@@ -15,7 +15,6 @@ namespace Freixo
         Transform enemy, warning, arc, shield, pointer;
         Material paint;
         Camera cam;
-        CharacterController motor;
         int job=1, stick=-1, drag=-1;
         bool woman, playing, tree, closeUp;
         float portraitZoom;
@@ -30,7 +29,7 @@ namespace Freixo
         Vector2 origin, axis;
         string Key => "Freixo."+job+".";
         float Distance => Vector3.Distance(avatar.transform.position, enemy.position);
-        bool Ended => duel.Enemy==0 || duel.Hp==0;
+        bool Ended => fighting && (duel.Enemy==0 || duel.Hp==0);
         void Start()
         {
             Application.targetFrameRate=60;
@@ -105,12 +104,7 @@ namespace Freixo
             if(avatar) Destroy(avatar.gameObject);
             avatar=new GameObject("Morador").AddComponent<Avatar>();
             avatar.Load(woman,job,paint);
-            avatar.transform.SetPositionAndRotation(Vector3.zero,Quaternion.Euler(0,angle,0));
-            motor=avatar.gameObject.AddComponent<CharacterController>();
-            motor.center=Vector3.up;
-            motor.height=2;
-            motor.radius=.36f;
-            motor.enabled=false;
+            avatar.transform.SetPositionAndRotation(grove.Sites[0].position,Quaternion.Euler(0,angle,0));
             pointer.gameObject.SetActive(false);
             grove.RestoreVisibility();
             cam.orthographic=false;
@@ -120,13 +114,13 @@ namespace Freixo
             enemy.gameObject.SetActive(false);
             shield.gameObject.SetActive(false);
             arc.gameObject.SetActive(false);
-            playing=tree=false;
+            playing=tree=fighting=atlas=false;
         }
         void FramePortrait()
         {
             float distance=Mathf.Lerp(2.86f,.98f,portraitZoom);
-            cam.transform.position=new Vector3(0,Mathf.Lerp(1.23f,1.8f,portraitZoom),-distance);
-            cam.transform.LookAt(new Vector3(distance*.34f,Mathf.Lerp(1.03f,1.69f,portraitZoom),0));
+            cam.transform.position=avatar.transform.position+new Vector3(0,Mathf.Lerp(1.23f,1.8f,portraitZoom),-distance);
+            cam.transform.LookAt(avatar.transform.position+new Vector3(distance*.34f,Mathf.Lerp(1.03f,1.69f,portraitZoom),0));
         }
         void Save()
         {
@@ -137,19 +131,9 @@ namespace Freixo
         }
         void Begin()
         {
-            duel.Restart();
-            motor.enabled=false;
-            avatar.transform.SetPositionAndRotation(Vector3.back*6,Quaternion.identity);
-            motor.enabled=true;
-            enemy.position=Vector3.forward*6;
-            enemy.gameObject.SetActive(true);
-            playing=true;
-            tree=false;
-            swing=impact=damageTime=0;
-            view.ResetRotation();
-            arc.gameObject.SetActive(false);
-            shield.gameObject.SetActive(false);
-            ClearInput();
+            visited=PlayerPrefs.GetInt(SealKey+".atlas",1)|1;
+            destination=-1;
+            Arrive(0);
         }
         void ClearInput(){axis=Vector2.zero; stick=drag=attackFinger=pinchA=pinchB=-1;}
         void OnApplicationFocus(bool focused){if(!focused) ClearInput();}
@@ -163,7 +147,7 @@ namespace Freixo
                 // Start in the viewport, never on the stick, skill buttons or menu.
                 if(a.position.x<Screen.width*.45f || b.position.x<Screen.width*.45f ||
                     Logical(a.position).y<110 || Logical(b.position).y<110 ||
-                    BattleHud.Hit(Logical(a.position))>=0 || BattleHud.Hit(Logical(b.position))>=0) return false;
+                    (fighting && (BattleHud.Hit(Logical(a.position))>=0 || BattleHud.Hit(Logical(b.position))>=0))) return false;
                 pinchA=a.fingerId;
                 pinchB=b.fingerId;
                 drag=-1;
@@ -205,7 +189,7 @@ namespace Freixo
                 int id=t.fingerId;
                 if(t.phase==TouchPhase.Began && Logical(t.position).y>=110)
                 {
-                    int button=BattleHud.Hit(Logical(t.position));
+                    int button=fighting?BattleHud.Hit(Logical(t.position)):-1;
                     if(button==0) attackFinger=id;
                     else if(button==4) Dodge();
                     else if(button>0) Strike(button);
@@ -225,6 +209,7 @@ namespace Freixo
                 }
             }
             if(!Application.isMobilePlatform && Input.GetMouseButton(1)) view.Orbit(Input.GetAxisRaw("Mouse X")*3,Input.GetAxisRaw("Mouse Y")*3);
+            if(!fighting)return;
             if(!Application.isMobilePlatform)
             {
                 int button=BattleHud.Hit(Logical(Input.mousePosition));
@@ -307,6 +292,8 @@ namespace Freixo
                 return;
             }
             if(tree) return;
+            if(!fighting && (Input.GetKeyDown(KeyCode.M) || Input.GetKeyDown(KeyCode.Escape))) ToggleChart();
+            if(atlas)return;
             float dt=Time.deltaTime;
             swing=Mathf.Max(0,swing-dt*swingRate);
             impact=Mathf.Max(0,impact-dt*4.8f);
@@ -324,12 +311,12 @@ namespace Freixo
             if(rolling) dir=rollDirection;
             var old=hero.position;
             float step=rolling?Mathf.Min(dt,duel.RollTime)*8.6f:dt*4.7f;
-            var next=old+dir*step;
-            next.x=Mathf.Clamp(next.x,-4.45f,4.45f);
-            next.z=Mathf.Clamp(next.z,-16,16);
-            if((next-enemy.position).sqrMagnitude>.75f || (next-enemy.position).magnitude>Distance) motor.Move(next-old);
+            var next=grove.Step(old,dir*step);
+            if(!fighting || (next-enemy.position).sqrMagnitude>.75f || (next-enemy.position).magnitude>Distance)hero.position=next;
             if(!rolling && dir.sqrMagnitude>.01f && swing<.35f) hero.rotation=Quaternion.Slerp(hero.rotation,Quaternion.LookRotation(dir),dt*14);
             avatar.Pose((old-hero.position).magnitude/Mathf.Max(dt,.001f),swing,duel.RollTime/.32f);
+            if(!fighting){Discover();return;}
+            if(Range(Arena)>11){LeaveChallenge();return;}
             if(Distance>1.45f && Distance<10 && duel.Windup<=0)
                 enemy.position=Vector3.MoveTowards(enemy.position,hero.position,dt*2.25f);
             enemy.LookAt(hero);
@@ -346,8 +333,8 @@ namespace Freixo
         {
             if(!playing || failure!=null)return;
             var player=avatar.transform.position;
-            view.Frame(cam,player,enemy.position,!Ended,impact);
-            grove.Reveal(cam,player,enemy.position,!Ended && Distance<8);
+            view.Frame(cam,player,enemy.position,fighting && !Ended,impact);
+            grove.Reveal(player,enemy.position,fighting && !Ended && Distance<8);
             bool map=view.Mode==FieldCamera.View.Top && !Ended;
             if(pointer.gameObject.activeSelf!=map)pointer.gameObject.SetActive(map);
             if(map)pointer.SetPositionAndRotation(player+Vector3.up*.07f,avatar.transform.rotation);
@@ -421,10 +408,12 @@ namespace Freixo
                     if(hud.Choice(new Rect(750,230+68*i,478,57),Duel.Names[i]+"    /    "+Duel.Skills[i],i==job) && job!=i){job=i; Preview();}
                 hud.Text(new Vector2(218,665),"Arraste para girar",19,Color.white);
                 if(hud.Choice(new Rect(406,637,222,55),closeUp?"Corpo inteiro":"Aproximar",closeUp,19)) closeUp=!closeUp;
-                if(hud.Choice(new Rect(750,610,478,69),"Entrar na vila",true,25))Begin();
+                if(hud.Choice(new Rect(750,610,478,69),"Explorar a ilha",true,25))Begin();
                 return;
             }
-            hud.Status(duel,Distance);
+            if(atlas){DrawChart();return;}
+            if(fighting)hud.Status(duel,Distance);
+            else if(!tree && ExplorationHud())return;
             if(damageTime>0 && !tree && !Ended)
             {
                 var point=cam.WorldToScreenPoint(enemy.position+Vector3.up*2.25f);
@@ -447,15 +436,15 @@ namespace Freixo
                 int choice=hud.CameraBar((int)view.Mode);
                 if(choice>=0 && !Application.isMobilePlatform) SwitchCamera(choice);
             }
-            if((Ended || Distance>=10) && hud.Choice(new Rect(1100,25,160,56),"Evolução · "+duel.Points,true,17)){tree=true;ClearInput();return;}
+            if((!fighting || Ended || Distance>=10) && hud.Choice(new Rect(1100,25,160,56),"Evolução · "+duel.Points,true,17)){tree=true;ClearInput();return;}
             if(Ended)
             {
-                GUI.Box(new Rect(400,210,480,295),duel.Enemy==0?"Freixo resistiu":"Você caiu");
-                if(Button(430,295,420,"Novo confronto")) Begin();
-                if(Button(430,385,420,"Trocar personagem")) Preview();
+                GUI.Box(new Rect(400,210,480,295),duel.Enemy==0?"Sentinela derrotada":"Você caiu");
+                if(Button(430,295,420,"Novo confronto")) Arrive(Arena,true);
+                if(Button(430,385,420,"Voltar à ilha")) LeaveChallenge();
                 return;
             }
-            hud.Pad(duel,stick<0?new Vector2(166,553):Logical(origin),axis,attackFinger>=0);
+            hud.Pad(duel,stick<0?new Vector2(166,553):Logical(origin),axis,attackFinger>=0,fighting);
         }
         static readonly string[] Dark={"Trevas · 3º golpe +6","Espinhos · 15 dano","Voragem · +8 Fúria","Sifão · 20 dano","Eclipse · +18 dano"};
         static readonly string[] Light={"Luz · 3º golpe +4 PV","Bastião · +1 s","Aurora · proteção","Renovar · +20 PV","Alvorada · +25 PV"};

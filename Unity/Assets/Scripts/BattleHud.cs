@@ -136,11 +136,12 @@ namespace Freixo
             Fill(new Rect(465,74,350f*d.Enemy/120,5),new Color(1,.36f,.29f));
             Text(new Vector2(640,49),d.Windup>0?"ESQUIVE AGORA":$"Sentinela do cerco    {distance:F1} m",20,d.Windup>0?Gold:Color.white);
         }
-        public void Pad(Duel d,Vector2 origin,Vector2 axis,bool held)
+        public void Pad(Duel d,Vector2 origin,Vector2 axis,bool held,bool fighting)
         {
             Circle(origin,91,new Color(.04f,.09f,.18f,.43f));
             Circle(origin,76,new Color(.79f,.9f,1,.15f));
             Circle(origin+new Vector2(axis.x,-axis.y)*60,35,new Color(1,.93f,.77f,.88f));
+            if(!fighting)return;
             for(int i=0;i<5;i++)
             {
                 Vector2 c=Centers[i];

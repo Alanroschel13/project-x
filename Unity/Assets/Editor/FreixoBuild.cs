@@ -166,7 +166,9 @@ public static class FreixoBuild
         foreach(string art in Freixo.Opening.Art)
             if(!Resources.Load<Texture2D>(art)) throw new BuildFailedException("Cena ausente: "+art);
         if(!Resources.Load<Texture2D>("Moradores")) throw new BuildFailedException("Retrato ausente: Moradores");
-        foreach(string name in new[]{"Paint","Hero"})
+        if(!Resources.Load<TextAsset>("Valley") || !Resources.Load<Texture2D>("Atlas") || !Resources.Load<Texture2D>("ValleyGround"))
+            throw new BuildFailedException("Recursos da ilha ausentes");
+        foreach(string name in new[]{"Paint","Hero","Landscape"})
         {
             var shader=Resources.Load<Shader>(name);
             if(!shader || ShaderUtil.ShaderHasError(shader)) throw new BuildFailedException("Verifique o shader "+name);

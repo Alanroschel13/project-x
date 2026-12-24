@@ -6,8 +6,58 @@ using Freixo;
 class Checks
 {
     static void Check(bool ok) { if(!ok) throw new Exception("Falha na verificação"); }
+    static void CheckIsland()
+    {
+        const int n=641;
+        using(var r=new BinaryReader(File.OpenRead("Assets/Resources/Valley.bytes")))
+        {
+            Check(r.ReadInt32()==n && r.ReadInt32()==8);
+            var points=new HashSet<int>();
+            for(int i=0;i<8;i++)
+            {
+                int x=320+(int)(2*r.ReadSingle()),z=320+(int)(2*r.ReadSingle());
+                Check(points.Add(z*n+x));
+                for(int j=0;j<2;j++)Check(r.ReadBytes(r.ReadInt32()).Length>0);
+            }
+            var height=new float[n*n];
+            Buffer.BlockCopy(r.ReadBytes(n*n*4),0,height,0,n*n*4);
+            var walk=r.ReadBytes(n*n);
+            var queue=new Queue<int>();
+            int start=320*n+320, reached=0;
+            Check(points.Contains(start) && walk[start]==1);
+            queue.Enqueue(start);
+            walk[start]=0;
+            int[] offsets={1,-1,n,-n};
+            while(queue.Count>0)
+            {
+                int p=queue.Dequeue();
+                points.Remove(p);
+                reached++;
+                Check(p%n>0 && p%n<n-1 && p>=n && p<n*(n-1) && height[p]>0);
+                foreach(int offset in offsets)
+                {
+                    int next=p+offset;
+                    if(walk[next]==0)continue;
+                    walk[next]=0;
+                    queue.Enqueue(next);
+                }
+            }
+            Check(points.Count==0 && reached>180000);
+            int chunks=r.ReadInt32();
+            for(int i=0;i<chunks;i++)
+            {
+                int kind=r.ReadInt32(),vertices=r.ReadInt32(),indices=r.ReadInt32();
+                Check(kind>=0 && kind<5 && vertices>0 && vertices<65535 && indices>0 && indices%3==0);
+                r.BaseStream.Position+=16*vertices;
+                for(int j=0;j<indices;j++)Check(r.ReadUInt16()<vertices);
+            }
+            Check(chunks>0 && r.BaseStream.Position==r.BaseStream.Length);
+            Console.WriteLine("Ilha: 8 destinos, "+reached/4.0+" m² conectados, "+chunks+" setores");
+        }
+    }
     static void Main()
     {
+        CheckIsland();
         Check(Opening.Art.Length==Opening.Lines.Length);
         foreach(string key in Opening.Art)
             Check(File.Exists("Assets/Resources/"+key+".png"));
@@ -38,7 +88,7 @@ class Checks
         }
         Console.WriteLine("PASS prologue, skip, choice, 15 affinity/class combinations and mixed talents");
         Check(File.Exists("Assets/Resources/Moradores.png"));
-        var files=Directory.GetFiles("Assets/Resources","*.bytes");
+        var files=Array.FindAll(Directory.GetFiles("Assets/Resources","*.bytes"), f=>Path.GetFileName(f)!="Valley.bytes");
         Check(files.Length==10);
         foreach(var f in files)
         using(var r=new BinaryReader(File.OpenRead(f)))
