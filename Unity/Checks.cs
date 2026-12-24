@@ -1,0 +1,65 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using Freixo;
+
+class Checks
+{
+    static void Check(bool ok) { if(!ok) throw new Exception("Falha na verificação"); }
+    static void Main()
+    {
+        var files=Directory.GetFiles("Assets/Resources","*.bytes");
+        Check(files.Length==10);
+        foreach(var f in files)
+        using(var r=new BinaryReader(File.OpenRead(f)))
+        {
+            int count=r.ReadInt32();
+            var names=new HashSet<string>();
+            for(int i=0;i<count;i++)
+            {
+                Check(names.Add(r.ReadString()));
+                int p=r.ReadInt32();
+                Check(i==0?p==-1:p>=0 && p<i);
+                r.ReadBytes(12);
+                int n=r.ReadInt32(), k=r.ReadInt32();
+                Check(r.ReadBytes(48*n).Length==48*n && k%3==0);
+                for(int j=0;j<k;j++) Check(r.ReadUInt16()<n);
+            }
+            foreach(var key in "body head cloth leg_l leg_r knee_l knee_r arm_l arm_r elbow_l elbow_r weapon".Split(' ')) Check(names.Contains(key));
+            Check(r.BaseStream.Position==r.BaseStream.Length);
+        }
+        for(int job=0;job<5;job++)
+        {
+            var d=new Duel(job);
+            Check(!d.Attack(0,8) && d.Attack(0,1) && !d.Attack(0,1));
+            d.Tick(1,3);
+            Check(d.Attack(1,1));
+            d.Tick(1,3);
+            Check(!d.Attack(1,1));
+            while(d.Enemy>0) {Check(d.Attack(0,1)); d.Tick(1,3);}
+            Check(d.Level==2 && d.Points==1 && !d.Attack(0,1) && d.Learn(true) && !d.Learn(false));
+            d.Refund();
+            Check(d.Points==1);
+            d.Restart();
+            d.Tick(.1f,1);
+            Check(d.Windup>0);
+            d.Tick(1,3);
+            Check(d.Hp==d.MaxHp);
+            d.Tick(2,1);
+            d.Tick(1,1);
+            Check(d.Hp==d.MaxHp-16);
+            Check(d.Ward(1) && !d.Ward(1));
+        }
+        foreach(bool shadow in new[]{true,false})
+        {
+            var d=new Duel(1,6);
+            for(int i=0;i<5;i++) Check(d.Learn(shadow));
+            for(int i=0;i<5;i++){Check(d.Attack(0,1));d.Tick(.4f,4);}
+            Check(d.Fury==100 && !d.Attack(2,4));
+            Check(d.Attack(2,shadow?2.9f:1.9f) && d.Enemy==0 && d.Fury==0);
+            Check(shadow || d.Guard==2);
+        }
+        Check(new Duel(0,99,20,20).Points==0);
+        Console.WriteLine("PASS 10 rigs, 5 classes, range, cooldown, kill, dodge, healing, talents and ultimate");
+    }
+}

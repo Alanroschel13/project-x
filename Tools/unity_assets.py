@@ -1,0 +1,51 @@
+"""Pack only the rigid, tightly packed GLBs from avatars.py, without a plugin."""
+from pathlib import Path
+import json, shutil, struct
+
+root = Path(__file__).resolve().parents[1]
+out = root / 'Unity/Assets/Resources'
+out.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(root/'Content/Prologue/moradores.png', out/'Moradores.png')
+
+def convert(path):
+    raw = path.read_bytes()
+    size, = struct.unpack_from('<I', raw, 12)
+    doc = json.loads(raw[20:20+size])
+    data = raw[28+size:]
+    def array(index, fmt):
+        a = doc['accessors'][index]
+        v = doc['bufferViews'][a['bufferView']]
+        assert a['componentType'] == (5125 if fmt=='I' else 5126)
+        start = v['byteOffset']
+        values = list(struct.iter_unpack('<'+fmt, data[start:start+v['byteLength']]))
+        assert len(values)==a['count']
+        return values
+    nodes = doc['nodes']
+    joints = [n for n in nodes if 'mesh' not in n]
+    buf = bytearray(struct.pack('<i', len(joints)))
+    parents = {child:i for i,n in enumerate(joints) for child in n['children']}
+    for i,n in enumerate(joints):
+        name = n['name'].encode('ascii')
+        x,y,z = n['translation']
+        parent = parents.get(nodes.index(n),-1)
+        assert -1 <= parent < i and (parent>=0 or i==0)
+        buf += bytes([len(name)]) + name + struct.pack('<i3f',parent,x,y,-z)
+        meshes = [nodes[k]['mesh'] for k in n['children'] if 'mesh' in nodes[k]]
+        if not meshes:
+            buf += struct.pack('<ii',0,0)
+            continue
+        p = doc['meshes'][meshes[0]]['primitives'][0]
+        a = p['attributes']
+        pos,normal,color,uv = [array(a[key],fmt) for key,fmt in
+            [('POSITION','fff'),('NORMAL','fff'),('COLOR_0','ffff'),('TEXCOORD_0','ff')]]
+        ids = array(p['indices'],'I')
+        assert max(ids)[0]<len(pos)<65535 and len(ids)%3==0
+        buf += struct.pack('<ii',len(pos),len(ids))
+        for (x,y,z),(nx,ny,nz),c,(u,v) in zip(pos,normal,color,uv,strict=True):
+            buf += struct.pack('<12f',x,y,-z,nx,ny,-nz,*c,u,1-v)
+        for index, in ids:
+            buf += struct.pack('<H',index)
+    (out/(path.stem+'.bytes')).write_bytes(buf)
+
+for path in sorted((root/'Content/Avatars').glob('*.glb')):
+    convert(path)
