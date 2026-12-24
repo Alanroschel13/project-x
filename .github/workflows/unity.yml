@@ -1,0 +1,79 @@
+name: APK Unity
+
+on:
+  push:
+    branches: [main, unity/freixo]
+    paths: ['Unity/**', 'Tools/unity_apk.sh', '.github/workflows/unity.yml']
+  pull_request:
+    paths: ['Unity/**', 'Tools/unity_apk.sh', '.github/workflows/unity.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regras:
+    name: Regras e modelos (sem editor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq mono-mcs mono-runtime
+      - working-directory: Unity
+        run: |
+          mcs -out:Checks.exe Assets/Scripts/Opening.cs Assets/Scripts/Duel.cs Assets/Scripts/Stance.cs Checks.cs
+          mono Checks.exe
+
+  apk:
+    name: APK ARM64
+    needs: regras
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Procurar a conta Unity
+        id: licenca
+        run: |
+          if [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::APK não gerado: faltam os secrets UNITY_EMAIL e UNITY_PASSWORD. Veja Unity/README.md."
+          fi
+
+      # A imagem do editor ocupa 7 GB comprimida; o runner traz SDKs que este build não usa.
+      - name: Liberar espaço em disco
+        if: steps.licenca.outputs.ok
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v7
+        if: steps.licenca.outputs.ok
+
+      - uses: actions/cache@v6
+        if: steps.licenca.outputs.ok
+        with:
+          path: Unity/Library
+          key: unity-android-${{ hashFiles('Unity/Assets/**', 'Unity/Packages/**', 'Unity/ProjectSettings/**') }}
+          restore-keys: unity-android-
+
+      - name: Gerar o APK
+        if: steps.licenca.outputs.ok
+        run: |
+          version=$(sed -n 's/^m_EditorVersion: //p' Unity/ProjectSettings/ProjectVersion.txt)
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/projeto" \
+            "unityci/editor:ubuntu-$version-android-3" bash /projeto/Tools/unity_apk.sh
+
+      - uses: actions/upload-artifact@v7
+        if: steps.licenca.outputs.ok
+        with:
+          name: Freixo-APK
+          path: Unity/Builds/Freixo.apk
+          if-no-files-found: error
+          retention-days: 14

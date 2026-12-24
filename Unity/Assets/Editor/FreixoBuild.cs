@@ -30,6 +30,19 @@ public static class FreixoBuild
         ValidateContent();
         Configure();
     }
+    static Mesh Shape(PrimitiveType type)
+    {
+        var primitive=GameObject.CreatePrimitive(type);
+        try
+        {
+            var mesh=primitive.GetComponent<MeshFilter>().sharedMesh;
+            if(!mesh || !EditorUtility.IsPersistent(mesh))
+                throw new BuildFailedException("Malha ausente: "+type);
+            return mesh;
+        }
+        finally { UnityEngine.Object.DestroyImmediate(primitive); }
+    }
+
     static void Configure()
     {
         const string path="Assets/FreixoURP.asset";
@@ -75,11 +88,72 @@ public static class FreixoBuild
             RenderSettings.fogStartDistance=12;
             RenderSettings.fogEndDistance=42;
             new GameObject("Freixo").AddComponent<Freixo.FreixoGame>();
-            if(!EditorSceneManager.SaveScene(scene,ScenePath)) throw new BuildFailedException(ScenePath);
+
         }
         else EditorSceneManager.OpenScene(ScenePath);
+        var game=UnityEngine.Object.FindFirstObjectByType<Freixo.FreixoGame>();
+        if(!game || !Camera.main) throw new BuildFailedException("Cena sem controlador ou câmera principal");
+        if(!game.TryGetComponent<Freixo.Grove>(out var grove)) grove=game.gameObject.AddComponent<Freixo.Grove>();
+        grove.Bind(Shape(PrimitiveType.Cube),Shape(PrimitiveType.Sphere),
+                   Shape(PrimitiveType.Cylinder),Shape(PrimitiveType.Capsule),
+                   AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Village.mat"));
+        EditorUtility.SetDirty(grove);
+        if(!EditorSceneManager.SaveScene(game.gameObject.scene,ScenePath)) throw new BuildFailedException(ScenePath);
+        EditorSceneManager.OpenScene(ScenePath);
+        var saved=UnityEngine.Object.FindFirstObjectByType<Freixo.FreixoGame>();
+        if(!saved || !saved.TryGetComponent<Freixo.Grove>(out var scenery) || !scenery.HasAssets)
+            throw new BuildFailedException("Referências da vila perdidas ao salvar Freixo");
+        ValidateViews(Camera.main);
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
         AssetDatabase.SaveAssets();
+    }
+
+    // Run on the build runner using Unity's own projection and quaternion math.
+    static void ValidateViews(Camera source)
+    {
+        var test=new GameObject("Camera check",typeof(Camera));
+        try
+        {
+            var camera=test.GetComponent<Camera>();
+            camera.enabled=false;
+            camera.fieldOfView=source.fieldOfView;
+            var rig=new Freixo.FieldCamera();
+            var hero=new Vector3(1,0,-5);
+            foreach(float aspect in new[]{16f/9,20f/9,4f/3})
+            {
+                camera.aspect=aspect;
+                foreach(int mode in new[]{0,1,2})
+                {
+                    rig.Select(mode);
+                    rig.ResetRotation();
+                    rig.Orbit(39,-8);
+                    foreach(float zoom in new[]{-100f,100f})
+                    {
+                        rig.Zoom(zoom);
+                        rig.Frame(camera,hero,hero+Vector3.forward*2,true,0);
+                        if(camera.orthographic!=(mode!=2))
+                            throw new BuildFailedException("Projeção incorreta");
+                        foreach(float height in new[]{0f,2.1f})
+                        {
+                            var screen=camera.WorldToViewportPoint(hero+Vector3.up*height);
+                            if(!(screen.z>0 && screen.x>.04f && screen.x<.96f && screen.y>.04f && screen.y<.96f))
+                                throw new BuildFailedException($"Herói fora do quadro: modo {mode} em {aspect}, {screen}");
+                        }
+                        foreach(var axis in new[]{Vector2.up,Vector2.right,new Vector2(.3f,.4f)})
+                        {
+                            var motion=rig.Move(axis);
+                            var local=camera.transform.InverseTransformDirection(motion);
+                            var projected=new Vector2(local.x,local.y).normalized;
+                            if(Mathf.Abs(motion.magnitude-axis.magnitude)>.001f ||
+                                (camera.orthographic && Vector2.Dot(projected,axis.normalized)<.999f))
+                                throw new BuildFailedException("Direção ou velocidade da câmera incorreta");
+                        }
+                    }
+                }
+            }
+            Debug.Log("PASS Freixo 2D / 2,5D / 3D");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(test); }
     }
 
     static void ValidateContent()
@@ -87,13 +161,18 @@ public static class FreixoBuild
         string[] roles={"tank","warrior","archer","support","mage"};
         foreach(string prefix in new[]{"m_","f_"})
             foreach(string role in roles)
-                if(!Resources.Load<TextAsset>(prefix+role))
-                    throw new BuildFailedException("Modelo ausente: "+prefix+role);
+                if(!Resources.Load<TextAsset>(prefix+role) || !Resources.Load<Texture2D>("h_"+prefix+role))
+                    throw new BuildFailedException("Modelo ou pintura ausente: "+prefix+role);
         foreach(string art in Freixo.Opening.Art)
             if(!Resources.Load<Texture2D>(art)) throw new BuildFailedException("Cena ausente: "+art);
-        var shader=Resources.Load<Shader>("Paint");
-        if(!Resources.Load<Texture2D>("Moradores") || !shader || ShaderUtil.ShaderHasError(shader))
-            throw new BuildFailedException("Verifique o retrato e o shader Paint");
+        if(!Resources.Load<Texture2D>("Moradores")) throw new BuildFailedException("Retrato ausente: Moradores");
+        if(!Resources.Load<TextAsset>("Valley") || !Resources.Load<Texture2D>("Atlas") || !Resources.Load<Texture2D>("ValleyGround"))
+            throw new BuildFailedException("Recursos da ilha ausentes");
+        foreach(string name in new[]{"Paint","Hero","Landscape"})
+        {
+            var shader=Resources.Load<Shader>(name);
+            if(!shader || ShaderUtil.ShaderHasError(shader)) throw new BuildFailedException("Verifique o shader "+name);
+        }
     }
 
     [MenuItem("Freixo/Gerar APK de teste")]

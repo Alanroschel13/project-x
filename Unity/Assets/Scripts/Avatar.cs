@@ -7,15 +7,21 @@ namespace Freixo
     public sealed class Avatar : MonoBehaviour
     {
         readonly Dictionary<string,Transform> parts=new Dictionary<string,Transform>();
+        readonly Dictionary<string,Vector3> rest=new Dictionary<string,Vector3>();
         readonly List<Mesh> meshes=new List<Mesh>();
+        readonly Stance stance=new Stance();
         static readonly string[] Files={"tank","warrior","archer","support","mage"};
         static Vector3 Read(BinaryReader r) => new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
-        float phase, stride;
-        int job;
+        float previousYaw;
+        bool initialized;
+
+        // Formato gerado por Tools/heroes/build.py. Cor: R espessura do contorno, G sombreado, A brilho.
         public void Load(bool woman,int role,Material paint)
         {
-            job=role;
-            var asset=Resources.Load<TextAsset>((woman?"f_":"m_")+Files[job]);
+            stance.Job=role;
+            string file=(woman?"f_":"m_")+Files[role];
+            paint.mainTexture=Resources.Load<Texture2D>("h_"+file);
+            var asset=Resources.Load<TextAsset>(file);
             using(var r=new BinaryReader(new MemoryStream(asset.bytes)))
             {
                 var joints=new Transform[r.ReadInt32()];
@@ -25,7 +31,7 @@ namespace Freixo
                     parts.Add(t.name,t);
                     int parent=r.ReadInt32();
                     t.SetParent(parent<0?transform:joints[parent],false);
-                    t.localPosition=Read(r);
+                    t.localPosition=rest[t.name]=Read(r);
                     int count=r.ReadInt32(), size=r.ReadInt32();
                     if(count==0) continue;
                     var v=new Vector3[count];
@@ -47,32 +53,38 @@ namespace Freixo
                     t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=paint;
                 }
             }
+            stance.OpenRight=Opening(rest["knee_r"]);
+            stance.OpenLeft=Opening(rest["knee_l"]);
         }
+        static float Opening(Vector3 knee) => Mathf.Atan2(knee.x,-knee.y)*Mathf.Rad2Deg;
         void OnDestroy() { foreach(var m in meshes) Destroy(m); }
-        public void Pose(float speed,float swing)
+
+        public void AnimateStrike(int action,int combo)
         {
-            phase+=Time.deltaTime*speed*4.1f;
-            stride=Mathf.MoveTowards(stride,Mathf.Clamp01(speed/4),Time.deltaTime*7);
-            float wave=Mathf.Sin(phase)*stride;
-            float hit=Mathf.Sin(swing*Mathf.PI);
-            float breath=Mathf.Sin(Time.time*2.8f);
-            parts["body"].localPosition=Vector3.up*(1.08f+.009f*breath+.035f*Mathf.Abs(wave));
-            parts["body"].localRotation=Quaternion.Euler(stride*9,10*wave+hit*48,0);
-            parts["head"].localRotation=Quaternion.Euler(-stride*6,-wave*8,0);
-            parts["cloth"].localRotation=Quaternion.Euler(18*stride+breath*3,0,0);
-            if(parts.TryGetValue("tail",out var tail)) tail.localRotation=Quaternion.Euler(15*stride+5*breath,0,12*wave);
-            foreach(int side in Sides)
-            {
-                string s=side==1?"r":"l";
-                float a=wave*side;
-                parts["leg_"+s].localRotation=Quaternion.Euler(a*36,0,side*5);
-                parts["knee_"+s].localRotation=Quaternion.Euler(Mathf.Max(0,-Mathf.Cos(phase)*side)*stride*55,0,0);
-                bool forward=side==1 || job>=2;
-                parts["arm_"+s].localRotation=Quaternion.Euler(a*24-10-(forward?hit*76:0),0,side*13);
-                parts["elbow_"+s].localRotation=Quaternion.Euler(-24-24*stride,0,0);
-            }
-            parts["weapon"].localRotation=Quaternion.Euler(job==2?68:hit*55,0,job==1?-36:0);
+            stance.Move=action;
+            stance.Chain=combo;
         }
-        static readonly int[] Sides={1,-1};
+
+        public void Pose(float speed,float swing,float dodge=0)
+        {
+            float dt=Time.deltaTime;
+            float turn=initialized?Mathf.DeltaAngle(previousYaw,transform.eulerAngles.y):0;
+            initialized=true;
+            previousYaw=transform.eulerAngles.y;
+            stance.Turn=Mathf.Lerp(stance.Turn,Mathf.Clamp(turn*2,-20,20),1-Mathf.Exp(-10*dt));
+            stance.Phase=Mathf.Repeat(stance.Phase+dt*speed*3.1f,2*Mathf.PI);
+            stance.Stride=Mathf.MoveTowards(stance.Stride,Mathf.Clamp01(speed/4),dt*6);
+            stance.Swing=swing;
+            stance.Dodge=dodge;
+            stance.Time=Time.time;
+            stance.Solve();
+            foreach(var pose in stance.Joints)
+            {
+                if(!parts.TryGetValue(pose.Key,out var part)) continue;
+                var j=pose.Value;
+                part.localPosition=rest[pose.Key]+new Vector3(j.Px,j.Py,j.Pz);
+                part.localRotation=Quaternion.Euler(j.X,j.Y,j.Z);
+            }
+        }
     }
 }
