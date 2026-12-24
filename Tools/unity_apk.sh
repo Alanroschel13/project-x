@@ -4,6 +4,11 @@
 set -euo pipefail
 client=${UNITY_LICENSING_CLIENT:-/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client}
 
+# Teclados de celular acrescentam espaços ou quebras de linha ao colar os secrets.
+trim() { sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' <<< "$1" | tr -d '\r\n'; }
+UNITY_EMAIL=$(trim "$UNITY_EMAIL")
+UNITY_PASSWORD=$(trim "$UNITY_PASSWORD")
+
 # Runners compartilham a identidade da máquina; uma própria evita revogar a licença de outros.
 if command -v dbus-uuidgen >/dev/null; then
   dbus-uuidgen > /etc/machine-id
