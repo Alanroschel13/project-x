@@ -116,6 +116,8 @@ public static class FreixoBuild
                     throw new BuildFailedException("Modelo ausente: "+prefix+role);
         foreach(string art in Freixo.Opening.Art)
             if(!Resources.Load<Texture2D>(art)) throw new BuildFailedException("Cena ausente: "+art);
+        foreach(string sheet in new[]{"homem","mulher"})
+            if(!Resources.Load<Texture2D>(sheet)) throw new BuildFailedException("Traje ausente: "+sheet);
         var shader=Resources.Load<Shader>("Paint");
         if(!Resources.Load<Texture2D>("Moradores") || !shader || ShaderUtil.ShaderHasError(shader))
             throw new BuildFailedException("Verifique o retrato e o shader Paint");

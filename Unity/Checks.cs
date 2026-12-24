@@ -37,6 +37,8 @@ class Checks
             Check(combined.Guard==(choice==Seal.Light?1:0));
         }
         Console.WriteLine("PASS prologue, skip, choice, 15 affinity/class combinations and mixed talents");
+        foreach(var sheet in new[]{"homem","mulher","Moradores"})
+            Check(File.Exists("Assets/Resources/"+sheet+".png"));
         var files=Directory.GetFiles("Assets/Resources","*.bytes");
         Check(files.Length==10);
         foreach(var f in files)
@@ -46,12 +48,28 @@ class Checks
             var names=new HashSet<string>();
             for(int i=0;i<count;i++)
             {
-                Check(names.Add(r.ReadString()));
+                string part=r.ReadString();
+                Check(names.Add(part));
                 int p=r.ReadInt32();
                 Check(i==0?p==-1:p>=0 && p<i);
                 r.ReadBytes(12);
                 int n=r.ReadInt32(), k=r.ReadInt32();
-                Check(r.ReadBytes(48*n).Length==48*n && k%3==0);
+                Check(k%3==0 && n>=0 && n<65536);
+                int face=0, garment=0;
+                for(int j=0;j<n;j++)
+                {
+                    for(int axis=0;axis<10;axis++)
+                    {
+                        float value=r.ReadSingle();
+                        Check(!float.IsNaN(value) && !float.IsInfinity(value));
+                    }
+                    float u=r.ReadSingle(),v=r.ReadSingle();
+                    Check(u>=-1 && u<2 && v>=0 && v<=1);
+                    if(u>1) garment++;
+                    else if(u>0) face++;
+                }
+                Check((part=="head")==(face>0));
+                Check((part=="body")==(garment>0));
                 for(int j=0;j<k;j++) Check(r.ReadUInt16()<n);
             }
             foreach(var key in "body head cloth leg_l leg_r knee_l knee_r arm_l arm_r elbow_l elbow_r weapon".Split(' ')) Check(names.Contains(key));

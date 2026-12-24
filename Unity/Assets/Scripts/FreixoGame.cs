@@ -17,7 +17,9 @@ namespace Freixo
         Camera cam;
         CharacterController motor;
         int job=1, stick=-1, drag=-1;
-        bool woman, playing, tree;
+        bool woman, playing, tree, closeUp;
+        float portraitZoom, followDistance=4.54f;
+        int pinchA=-1,pinchB=-1;
         float yaw, swing, pitch=18, impact, damageTime, swingRate;
         Vector3 rollDirection;
         int attackFinger=-1, damage;
@@ -91,23 +93,29 @@ namespace Freixo
         }
         void LoadAvatar()
         {
+            float angle=avatar && !playing?avatar.transform.eulerAngles.y:165;
             if(avatar) Destroy(avatar.gameObject);
             avatar=new GameObject("Morador").AddComponent<Avatar>();
             avatar.Load(woman,job,paint);
-            avatar.transform.SetPositionAndRotation(Vector3.zero,Quaternion.Euler(0,165,0));
+            avatar.transform.SetPositionAndRotation(Vector3.zero,Quaternion.Euler(0,angle,0));
             motor=avatar.gameObject.AddComponent<CharacterController>();
             motor.center=Vector3.up;
             motor.height=2;
             motor.radius=.36f;
             motor.enabled=false;
-            cam.transform.position=new Vector3(0,1.23f,-2.86f);
-            cam.transform.LookAt(new Vector3(.99f,1.03f,0));
+            FramePortrait();
             duel=new Duel(job,PlayerPrefs.GetInt(Key+"N",1),PlayerPrefs.GetInt(Key+"T"),PlayerPrefs.GetInt(Key+"L"),opening==null?Seal.Neutral:opening.Choice);
             warning.gameObject.SetActive(false);
             enemy.gameObject.SetActive(false);
             shield.gameObject.SetActive(false);
             arc.gameObject.SetActive(false);
             playing=tree=false;
+        }
+        void FramePortrait()
+        {
+            float distance=Mathf.Lerp(2.86f,.98f,portraitZoom);
+            cam.transform.position=new Vector3(0,Mathf.Lerp(1.23f,1.8f,portraitZoom),-distance);
+            cam.transform.LookAt(new Vector3(distance*.34f,Mathf.Lerp(1.03f,1.69f,portraitZoom),0));
         }
         void Save()
         {
@@ -132,10 +140,35 @@ namespace Freixo
             shield.gameObject.SetActive(false);
             ClearInput();
         }
-        void ClearInput(){axis=Vector2.zero; stick=drag=attackFinger=-1;}
+        void ClearInput(){axis=Vector2.zero; stick=drag=attackFinger=pinchA=pinchB=-1;}
         void OnApplicationFocus(bool focused){if(!focused) ClearInput();}
+        bool ZoomGesture()
+        {
+            if(Input.touchCount!=2 || attackFinger>=0 || stick>=0) return false;
+            var a=Input.GetTouch(0);
+            var b=Input.GetTouch(1);
+            if(pinchA!=a.fingerId || pinchB!=b.fingerId)
+            {
+                // Start in the viewport, never on the stick, skill buttons or menu.
+                if(a.position.x<Screen.width*.45f || b.position.x<Screen.width*.45f ||
+                    a.position.y>Screen.height*.84f || b.position.y>Screen.height*.84f ||
+                    BattleHud.Hit(Logical(a.position))>=0 || BattleHud.Hit(Logical(b.position))>=0) return false;
+                pinchA=a.fingerId;
+                pinchB=b.fingerId;
+                drag=-1;
+                return true;
+            }
+            float previous=Vector2.Distance(a.position-a.deltaPosition,b.position-b.deltaPosition);
+            float delta=Vector2.Distance(a.position,b.position)-previous;
+            followDistance=Mathf.Clamp(followDistance-6*delta/Screen.height,2.45f,6.3f);
+            return true;
+        }
         void ReadInput()
         {
+            if(ZoomGesture())return;
+            pinchA=pinchB=-1;
+            if(!Application.isMobilePlatform)
+                followDistance=Mathf.Clamp(followDistance-Input.mouseScrollDelta.y*.34f,2.45f,6.3f);
             if(Input.touchCount==0) ClearInput();
             for(int i=0;i<Input.touchCount;i++)
             {
@@ -240,6 +273,8 @@ namespace Freixo
                     avatar.transform.Rotate(0,-Input.GetTouch(0).deltaPosition.x*.37f,0);
                 if(!Application.isMobilePlatform && Input.GetMouseButton(1))
                     avatar.transform.Rotate(0,-Input.GetAxisRaw("Mouse X")*4,0);
+                portraitZoom=Mathf.MoveTowards(portraitZoom,closeUp?1:0,Time.deltaTime*3);
+                FramePortrait();
                 avatar.Pose(0,0);
                 return;
             }
@@ -285,7 +320,7 @@ namespace Freixo
             float battle=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,7,Distance));
             var orbit=Quaternion.Euler(0,yaw,0);
             Vector3 focus=avatar.transform.position+Vector3.up*1.16f+orbit*new Vector3(.39f,0,.64f);
-            var offset=orbit*Quaternion.Euler(pitch+8*battle,0,0)*Vector3.back*(4.54f+.95f*battle-.16f*impact);
+            var offset=orbit*Quaternion.Euler(pitch+8*battle,0,0)*Vector3.back*(followDistance+.95f*battle-.16f*impact);
             if(Physics.SphereCast(focus,.15f,offset.normalized,out var wall,offset.magnitude))
                 offset=offset.normalized*Mathf.Max(.55f,wall.distance-.12f);
             cam.transform.position=focus+offset;
@@ -358,7 +393,8 @@ namespace Freixo
                 if(hud.Choice(new Rect(996,155,232,49),"Rever prólogo",false,18)){opening=new Opening((int)opening.Choice);return;}
                 for(int i=0;i<5;i++)
                     if(hud.Choice(new Rect(750,230+68*i,478,57),Duel.Names[i]+"    /    "+Duel.Skills[i],i==job) && job!=i){job=i; Preview();}
-                hud.Text(new Vector2(350,665),"Arraste para girar",19,Color.white);
+                hud.Text(new Vector2(218,665),"Arraste para girar",19,Color.white);
+                if(hud.Choice(new Rect(406,637,222,55),closeUp?"Corpo inteiro":"Aproximar",closeUp,19)) closeUp=!closeUp;
                 if(hud.Choice(new Rect(750,610,478,69),"Entrar na vila",true,25))Begin();
                 return;
             }

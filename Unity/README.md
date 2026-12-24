@@ -49,3 +49,9 @@ O verificador lê as dez malhas e testa as regras de duelo. Para gerar os arquiv
 - Validar colisões de câmera, movimentação simultânea com ataque e árvore de evolução em tela física.
 - Gerar o APK e medir tempo de quadro, memória e aquecimento em Mali e Adreno. Meta inicial de 30 FPS sustentados por 15 minutos.
 - O cenário geométrico testa escala. Falta a arte final da vila, a animação do prólogo ilustrado, o sistema completo de missões e a paridade de habilidades contra grupos. O protótipo combina cura e guarda e usa progressão acelerada para testes.
+
+## Inspeção dos protagonistas
+
+Na seleção use **Aproximar**, arraste o modelo e alterne as classes. O zoom e o ângulo são preservados. Na vila, use dois dedos na metade direita fora dos botões, ou a roda do mouse. A câmera recua ao entrar em combate.
+
+O conversor usa as superfícies de Tools/unity_portrait.py e o acabamento de Tools/unity_tailor.py. Cada protagonista tem uma cabeça compartilhada entre classes. As ilustrações em Docs/ArtDirection/Concepts fornecem o tecido frontal. A capa, os cabelos e os acessórios são geometria 3D. Checks.cs valida índices, números finitos e as coordenadas das texturas. Ainda é necessário verificar visualmente as costuras, a posição da arma durante o ataque e o desempenho no aparelho.

@@ -15,6 +15,7 @@ namespace Freixo
         public void Load(bool woman,int role,Material paint)
         {
             job=role;
+            paint.SetTexture("_Wardrobe",Resources.Load<Texture2D>(woman?"mulher":"homem"));
             var asset=Resources.Load<TextAsset>((woman?"f_":"m_")+Files[job]);
             using(var r=new BinaryReader(new MemoryStream(asset.bytes)))
             {
@@ -80,19 +81,19 @@ namespace Freixo
             float twist=job==1?sign*(wind*36-hit*61):job==2?-34*hit:job==0?-21*hit:28*hit;
             if(move>=2) twist=0;
             float duck=Mathf.Sin(dodge*Mathf.PI);
-            float weight=(1-stride)*.035f;
+            float weight=(1-stride)*.017f;
             parts["body"].localPosition=new Vector3(weight,1.08f+.008f*breath-.034f*wave*wave-.07f*wind-.22f*duck,.065f*hit);
             parts["body"].localRotation=Quaternion.Euler(stride*11+duck*34+hit*8,9*wave+twist-8*(1-stride),wave*3-follow*.35f);
             parts["head"].localRotation=Quaternion.Euler(-stride*7-3*breath,-wave*6-twist*.7f+6,-2*wave);
             parts["cloth"].localRotation=Quaternion.Euler(12*stride+breath*3+7*wave*wave,-twist*.57f-follow,4*wave);
             if(parts.TryGetValue("tail",out var tail))
-                tail.localRotation=Quaternion.Euler(17*stride+4*breath+8*wave,follow,12*wave+follow);
+                tail.localRotation=Quaternion.Euler(12*stride+3*breath+6*wave,follow,9*wave+follow);
             foreach(int side in Sides)
             {
                 string s=side==1?"r":"l";
                 float a=wave*side;
                 float knee=Mathf.Max(0,-Mathf.Cos(phase)*side)*stride*64;
-                parts["leg_"+s].localRotation=Quaternion.Euler(a*38-knee*.33f-side*(10+hit*23)*(1-stride)-duck*32,side*9,side*(6+duck*9));
+                parts["leg_"+s].localRotation=Quaternion.Euler(a*38-knee*.33f-side*(4+hit*23)*(1-stride)-duck*32,side*9,side*(4+duck*9));
                 parts["knee_"+s].localRotation=Quaternion.Euler(knee+duck*64+wind*11,0,0);
                 bool right=side>0;
                 float lift=0,bend=0,spread=0;
@@ -101,7 +102,7 @@ namespace Freixo
                 if(job==2){ lift=right?hit*31:hit*76; bend=right?hit*87:0; spread=right?hit*58:0; }
                 if(job>=3){ lift=(right?74:51)*hit+wind*24; spread=hit*(job==3?42:24); }
                 if(move>=2){lift=hit*(move==2?118:63);spread=hit*27;}
-                parts["arm_"+s].localRotation=Quaternion.Euler(a*31-9-lift+breath*2,0,side*(13+spread+duck*25));
+                parts["arm_"+s].localRotation=Quaternion.Euler(a*31-9-lift+breath*2,0,side*(10+spread+duck*25));
                 parts["elbow_"+s].localRotation=Quaternion.Euler(-21-30*stride-bend+lift*.16f,0,0);
             }
             switch(job)
