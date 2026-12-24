@@ -3,9 +3,9 @@ name: APK Unity
 on:
   push:
     branches: [main, unity/freixo]
-    paths: ['Unity/**', '.github/workflows/unity.yml']
+    paths: ['Unity/**', 'Tools/unity_apk.sh', '.github/workflows/unity.yml']
   pull_request:
-    paths: ['Unity/**', '.github/workflows/unity.yml']
+    paths: ['Unity/**', 'Tools/unity_apk.sh', '.github/workflows/unity.yml']
   workflow_dispatch:
 
 permissions:
@@ -34,17 +34,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
     steps:
-      - name: Procurar a licença
+      - name: Procurar a conta Unity
         id: licenca
         run: |
-          if [ -n "$UNITY_LICENSE" ] && [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
+          if [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::APK não gerado: faltam os secrets UNITY_LICENSE, UNITY_EMAIL e UNITY_PASSWORD. Veja Unity/README.md."
+            echo "::warning::APK não gerado: faltam os secrets UNITY_EMAIL e UNITY_PASSWORD. Veja Unity/README.md."
           fi
 
       # A imagem do editor ocupa 7 GB comprimida; o runner traz SDKs que este build não usa.
@@ -64,14 +63,12 @@ jobs:
           key: unity-android-${{ hashFiles('Unity/Assets/**', 'Unity/Packages/**', 'Unity/ProjectSettings/**') }}
           restore-keys: unity-android-
 
-      # v5.0.1
-      - uses: game-ci/unity-builder@adaf7cd8f42fd48fbbf2d4f5f67ca30d87f819f1
+      - name: Gerar o APK
         if: steps.licenca.outputs.ok
-        with:
-          projectPath: Unity
-          targetPlatform: Android
-          buildMethod: FreixoBuild.Android
-          versioning: None
+        run: |
+          version=$(sed -n 's/^m_EditorVersion: //p' Unity/ProjectSettings/ProjectVersion.txt)
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/projeto" \
+            "unityci/editor:ubuntu-$version-android-3" bash /projeto/Tools/unity_apk.sh
 
       - uses: actions/upload-artifact@v7
         if: steps.licenca.outputs.ok
