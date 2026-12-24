@@ -10,7 +10,8 @@ const SHOTS:=[
 	[6.5,"A ordem de Veyr","Veyr fez soar o diapasão. Seus quatro generais avançaram.","“Cerquem a vila. Quero saber em quem esse poder dorme.”",HOST],
 	[6.5,"O cerco","Brasa se enrolou numa bola de fogo e rompeu a paliçada.","Com um golpe de martelo, Sir Oren partiu a ponte.",HOST],
 	[6.5,"A queda","Os frascos de Mael espalharam fogo pelos telhados.","Sob a névoa de Nerez, Veyr arrancou o sino. A vila desabou.",HOST],
-	[8.0,"O despertar","Uma criança gritou sob as pedras. Você estendeu a mão.","Uma luz ergueu a laje. A criança correu para os seus braços.",preload("res://Content/Prologue/ruinas.webp")],
+	[8.0,"O despertar","Uma criança gritou sob as pedras. Você estendeu a mão.","Por um instante, o barulho do desabamento cessou.",preload("res://Content/Prologue/ruinas.webp")],
+	[8.0,"O selo","Você viu a divindade selada dentro de si. Ela ainda dormia.","Uma centelha atravessou o ouro e ergueu a laje. A criança saiu.",preload("res://Content/Prologue/selo.png")],
 	[7.5,"A resposta do sino","Nas mãos de Veyr, o sino soou sozinho e disse seu nome.","“Encontrei você.”",HOST]
 ]
 const LIGHT:=Color("f0e4c8")
@@ -20,7 +21,8 @@ var shot:=0
 var elapsed:=0.
 
 var resident:=0
-const REVEAL:=5
+const SEAL:=5
+const REVEAL:=6
 var resonance:=AudioStreamPlayer.new()
 
 func _ready():
@@ -89,6 +91,7 @@ func _draw():
 	var scaled:=native*cover*zoom
 	var offset:=(SIZE-scaled)*.5+Vector2((p-.5)*18.,0.)
 	if shot==REVEAL: offset.y=270.-scaled.y*.18
+	if shot==SEAL: offset.y=91.-p*16.
 	if shot==1: offset.y=92.-p*28.
 	if shot in [2,3]:
 		offset.x=0. if shot==2 else SIZE.x-scaled.x

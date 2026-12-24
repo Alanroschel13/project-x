@@ -62,6 +62,12 @@ Na escolha de classe, Antagonistas abre cinco fichas ilustradas. Voltar preserva
 
 ## A resposta do sino · 0.27.0
 
-Decisão C — Veyr atacou Freixo para encontrar o poder escondido no protagonista. A origem e a natureza desse poder seguem em aberto.
+Decisão C — Veyr atacou Freixo para encontrar o poder escondido no protagonista. A etapa seguinte define a origem desse poder.
 
 Proposta de roteiro — Veyr conhece a vila, mas ignora quem carrega o poder. Ao salvar a criança, o protagonista o manifesta pela primeira vez. O sino que guarda os nomes dos moradores responde ao despertar e revela o nome a Veyr. O toque é audível e a revelação é narrada por legendas. A escolha de classe ocorre depois e vale para ambos os protagonistas.
+
+## A divindade selada · 0.28.0
+
+Decisão A — o poder vem de uma divindade selada dentro do protagonista. A origem é comum às duas identidades e aos cinco caminhos. O morador desconhece essa presença até o resgate.
+
+Proposta de cena — quando o protagonista estende a mão, o ruído do desabamento cessa. Na visão, a divindade ainda dorme. Uma centelha atravessa o selo e ergue a laje. A criança escapa e só então o sino revela a Veyr quem carrega o poder. A divindade permanece presa. Seu nome, suas intenções e a autoria do selo estão em aberto.
